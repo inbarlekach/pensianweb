@@ -22,6 +22,8 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">דילוג לתוכן הראשי</a>
+  <p class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></p>
   <header class="appbar">
     <div class="appbar-in">
       <div class="brand">
@@ -33,16 +35,51 @@
       </div>
       <div class="appbar-end">
         <span class="pill pill-proto">אבטיפוס לימודי</span>
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
+        <button type="button" class="logout" id="btn-logout" hidden><span class="ms" aria-hidden="true">logout</span> <span>התנתקות</span></button>
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
           <span class="ms" aria-hidden="true">dark_mode</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="shell">
+  <main class="shell" id="main" tabindex="-1">
+    <!-- ================= 0. התחברות / הרשמה ================= -->
+    <section id="screen-auth" class="screen" hidden>
+      <div class="card auth-card">
+        <h1 id="auth-title" tabindex="-1">התחברות לאתר</h1>
+        <p class="sub" id="auth-intro">כדי להשתמש באתר צריך שם משתמש וסיסמה. אין לך עדיין? בוחרים "משתמש חדש".</p>
+        <div class="alert alert-warn"><span class="ms" aria-hidden="true">warning</span><div>זהו אבטיפוס לימודי. אין להשתמש בשם האמיתי או בסיסמה שמשמשת באתר אחר. אין כרגע אפשרות לשחזר סיסמה.</div></div>
+        <div class="auth-switch" role="group" aria-label="בחירה בין התחברות להרשמה">
+          <button type="button" data-auth-mode="login" aria-pressed="true">התחברות</button>
+          <button type="button" data-auth-mode="register" aria-pressed="false">משתמש חדש</button>
+        </div>
+        <div class="alert alert-error" id="auth-error" role="alert" hidden></div>
+        <!-- method="post" keeps the password out of the address bar even if scripts fail -->
+        <form id="auth-form" method="post" action="/" novalidate>
+          <div class="field">
+            <label for="auth-username">שם משתמש</label>
+            <p class="hint" id="username-hint">3 עד 30 תווים: אותיות, ספרות, נקודה, מקף או קו תחתון, בלי רווחים.</p>
+            <input id="auth-username" name="username" type="text" dir="auto" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required aria-describedby="username-hint username-error">
+            <p class="field-error" id="username-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="auth-password">סיסמה</label>
+            <p class="hint" id="password-hint">לפחות 8 תווים. אפשר להדביק ואפשר להשתמש במנהל סיסמאות.</p>
+            <div class="pw-row">
+              <input id="auth-password" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="128" required aria-describedby="password-hint password-error">
+              <button type="button" class="btn btn-ghost" id="pw-toggle" aria-pressed="false" aria-controls="auth-password">הצגת הסיסמה</button>
+            </div>
+            <p class="field-error" id="password-error" hidden></p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="auth-submit">התחברות</button>
+        </form>
+        <noscript><p class="alert alert-error">האתר דורש JavaScript.</p></noscript>
+      </div>
+    </section>
+
     <!-- ================= 1. כניסה ================= -->
-    <section id="screen-entry" class="screen">
+    <section id="screen-entry" class="screen" hidden>
       <div class="hero">
         <span class="pill pill-sky"><span class="ms sm" aria-hidden="true">school</span> פרויקט אוניברסיטאי</span>
         <h1>האם אתה משלם יותר מדי דמי ניהול בפנסיה?</h1>
@@ -52,7 +89,7 @@
       <div class="card card-danger">
         <span class="icon-bubble danger ms" aria-hidden="true">gpp_maybe</span>
         <div>
-          <h3>הבהרה: אבטיפוס לימודי, לא ייעוץ</h3>
+          <h2 class="h-warn">הבהרה: אבטיפוס לימודי, לא ייעוץ</h2>
           <p>זהו אבטיפוס של פרויקט אוניברסיטאי. אין לראות במידע או בממצאים ייעוץ פנסיוני אישי. המערכת אינה מחוברת לחשבונות פנסיה אמיתיים ואינה מבצעת פעולות בשם המשתמש. <b>אין להזין נתונים אישיים או פיננסיים אמיתיים.</b></p>
         </div>
       </div>
@@ -66,7 +103,7 @@
           </div>
           <span class="pill pill-amber" title="השיחה מתנהלת לפי תסריט קבוע בקוד. עדיין לא חובר מודל AI.">תסריט – לא מודל AI</span>
         </div>
-        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <div class="chat-log" id="chat-log" role="group" aria-label="היסטוריית השיחה" tabindex="0"></div>
         <div class="chips" id="chat-quick"></div>
         <form class="chat-input" id="chat-form" autocomplete="off">
           <input id="chat-text" type="text" placeholder="כתוב/י תשובה…" aria-label="תשובה לשאלה">
@@ -104,10 +141,15 @@
         <p class="fine">לא מתבצעת פנייה למסלקה הפנסיונית או לקרן פנסיה. נתוני השוק נקראים מהמאגר המקומי שנאסף מ-data.gov.il.</p>
       </div>
 
-      <div class="section-head"><h2>איך זה עובד</h2></div>
-      <div class="feature"><span class="icon-bubble ms" aria-hidden="true">query_stats</span><div><h3>השוואה לנתוני שוק אמיתיים</h3><p>דמי הניהול מושווים לממוצעים שנגבו בפועל בקרנות המקיפות, לפי מאגר פנסיה-נט של רשות שוק ההון.</p></div></div>
-      <div class="feature"><span class="icon-bubble ms" aria-hidden="true">terminal</span><div><h3>חישוב דטרמיניסטי בקוד</h3><p>כל הסכומים מחושבים בקוד עם נוסחאות גלויות ונבדקות. מודל שפה אינו מחשב סכומים.</p></div></div>
-      <div class="feature"><span class="icon-bubble emerald ms" aria-hidden="true">visibility</span><div><h3>הפרדה ושקיפות</h3><p>הבחנה ברורה בין עובדות, הערכות לפי הנחות וניסוח. לכל ממצא יש מקור, רמת ודאות ורמת סיכון.</p></div></div>
+      <div class="section-head">
+        <h2>איך זה עובד</h2>
+        <button type="button" class="help-q" id="how-toggle" aria-expanded="false" aria-controls="how-body" aria-label="הצגת ההסבר איך זה עובד" title="איך זה עובד">?</button>
+      </div>
+      <div id="how-body" hidden>
+        <div class="feature"><span class="icon-bubble ms" aria-hidden="true">query_stats</span><div><h3>השוואה לנתוני שוק אמיתיים</h3><p>דמי הניהול מושווים לממוצעים שנגבו בפועל בקרנות המקיפות, לפי מאגר פנסיה-נט של רשות שוק ההון.</p></div></div>
+        <div class="feature"><span class="icon-bubble ms" aria-hidden="true">terminal</span><div><h3>חישוב דטרמיניסטי בקוד</h3><p>כל הסכומים מחושבים בקוד עם נוסחאות גלויות ונבדקות. מודל שפה אינו מחשב סכומים.</p></div></div>
+        <div class="feature"><span class="icon-bubble emerald ms" aria-hidden="true">visibility</span><div><h3>הפרדה ושקיפות</h3><p>הבחנה ברורה בין עובדות, הערכות לפי הנחות וניסוח. לכל ממצא יש מקור, רמת ודאות ורמת סיכון.</p></div></div>
+      </div>
 
       <div class="card card-soft" id="entry-next" hidden>
         <h2 id="entry-next-title">הפרופיל מוכן</h2>
@@ -190,13 +232,14 @@
         <button class="btn btn-ai btn-block" id="btn-analyze"><span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי</button>
         <div class="label mt">שלבי התהליך</div>
         <ul class="steps" id="steps"></ul>
-        <div class="alert alert-error" id="analyze-error" hidden></div>
+        <div class="alert alert-error" id="analyze-error" role="alert" hidden></div>
         <button class="btn btn-primary btn-block" id="btn-to-results" hidden data-goto="results">מעבר לדוח התוצאות וההמלצות <span class="ms" aria-hidden="true">arrow_back</span></button>
       </div>
     </section>
 
     <!-- ================= 3. תוצאות ================= -->
     <section id="screen-results" class="screen" hidden>
+      <h1 class="h-section">הדוח שלך: תוצאות הניתוח</h1>
       <div id="results-empty" class="card"><p class="sub">עדיין לא בוצע ניתוח. עבור לפרופיל ולחץ על "נתח את המצב הפנסיוני שלי".</p></div>
       <div id="results"></div>
     </section>
@@ -217,17 +260,76 @@
     </section>
   </main>
 
+  <footer class="site-foot">
+    <button type="button" class="linklike" data-sheet="accessibility">הצהרת נגישות</button>
+  </footer>
+
+  <template id="a11y-statement">
+    <p>אנחנו רוצים שכל אחד ואחת יוכלו להשתמש באתר, גם אנשים עם מוגבלות. האתר הוא אבטיפוס לימודי של פרויקט אוניברסיטאי.</p>
+    <h3>לאיזו רמה אנחנו מכוונים</h3>
+    <p>תקן ישראלי ת"י 5568 ברמה AA. את הבדיקות ביצענו לפי הנחיות WCAG 2.2 ברמה AA. <b>זו אינה הצהרה על עמידה מלאה בתקן:</b> לא בוצעה בדיקה על ידי מורשה נגישות.</p>
+    <h3>מה הנגשנו</h3>
+    <ul class="mini-list">
+      <li>שימוש במקלדת בלבד, כולל קישור "דילוג לתוכן הראשי" וסימון ברור של הפריט שבמיקוד.</li>
+      <li>כותרות, תוויות לשדות והודעות שגיאה שקשורות לשדה.</li>
+      <li>הודעה לקורא מסך על מעבר בין מסכים, הודעות חדשות בשיחה והתקדמות הניתוח.</li>
+      <li>ניגודיות צבעים במצב בהיר ובמצב כהה.</li>
+      <li>לגרף יש תיאור במילים וטבלת נתונים.</li>
+      <li>התאמה למסך צר ולהגדלת טקסט, והפחתת תנועה למי שביקש זאת במכשיר.</li>
+      <li>התחברות בלי חידות או CAPTCHA, עם אפשרות להדביק סיסמה ולהציג אותה.</li>
+    </ul>
+    <h3>איך משתמשים באתר בצורה נגישה</h3>
+    <ul class="mini-list">
+      <li><b>מקלדת:</b> המקש Tab עובר לפריט הבא, ו-Shift יחד עם Tab חוזר אחורה. לוחצים על כפתור עם Enter או עם מקש הרווח.</li>
+      <li><b>דילוג:</b> בלחיצה הראשונה על Tab מופיע הקישור "דילוג לתוכן הראשי".</li>
+      <li><b>חלונות הסבר:</b> המקש Esc או כפתור הסגירה סוגרים אותם.</li>
+      <li><b>שאלון:</b> בתוך שאלה עם בחירה אחת עוברים בין התשובות עם מקשי החצים.</li>
+      <li><b>הגדלה:</b> Ctrl יחד עם + מגדיל, ו-Ctrl יחד עם − מקטין (במחשב Mac משתמשים ב-Command).</li>
+      <li><b>מצב כהה או בהיר:</b> הכפתור בראש הדף.</li>
+      <li><b>מילים קשות:</b> לחיצה על מושג שמסומן בסימן שאלה פותחת הסבר בשפה פשוטה.</li>
+      <li><b>כניסה:</b> אפשר להדביק את הסיסמה, להשתמש במנהל סיסמאות, וללחוץ על "הצגת הסיסמה". החיבור נשאר פעיל 24 שעות, ואחר כך צריך להתחבר שוב.</li>
+      <li><b>גרף:</b> מתחתיו אפשר לפתוח את "הנתונים של הגרף כטבלה".</li>
+    </ul>
+    <h3>מה לא הונגש, ואיך מקבלים את המידע בדרך אחרת</h3>
+    <ul class="mini-list">
+      <li><b>הערכים שמופיעים על הגרף כשמצביעים עליו</b> זמינים רק בעכבר או במגע. <b>במקום זה:</b> הטבלה שמתחת לגרף. היא מציגה כל חמש שנים ואת גיל הפרישה, ולא כל שנה.</li>
+      <li><b>אתרים חיצוניים של מקורות המידע</b> לא נבדקו, ואיננו אחראים לנגישות שלהם. <b>במקום זה:</b> עיקרי המידע על המקורות מופיעים באתר, בחלון "מאיפה המידע?".</li>
+      <li><b>התאמה לקוראי מסך</b> נבנתה לפי ההנחיות, אבל עדיין לא נבדקה עם קורא מסך. <b>אם משהו לא עובד:</b> אפשר לפנות אלינו (ראו בהמשך).</li>
+    </ul>
+    <p>אין כרגע באתר סרטונים, קטעי שמע, או קובצי PDF ו-Office.</p>
+    <h3>מה נבדק</h3>
+    <ul class="mini-list">
+      <li>בדיקה אוטומטית בכלי axe-core בדפדפן מבוסס Chromium.</li>
+      <li>בדיקות אוטומטיות בקוד לניגודיות הצבעים ולמבנה הדף.</li>
+    </ul>
+    <h3>מה עדיין לא נבדק</h3>
+    <ul class="mini-list">
+      <li>קוראי מסך (למשל NVDA או VoiceOver).</li>
+      <li>משתמשים עם מוגבלות.</li>
+      <li>דפדפנים אחרים ומכשירים אמיתיים.</li>
+    </ul>
+    <h3>מגבלות ידועות</h3>
+    <ul class="mini-list">
+      <li>הגופנים, הסמלים והגרף נטענים משירותים חיצוניים. אם הם לא נטענים, הנתונים עדיין מוצגים בטקסט ובטבלה.</li>
+      <li>קישורים למקורות מידע מובילים לאתרים חיצוניים שאיננו אחראים לנגישות שלהם.</li>
+    </ul>
+    <h3>פנייה בנושא נגישות</h3>
+    <p><b>טרם הוגדרו פרטי איש קשר לנגישות.</b> יש להשלים שם, דוא"ל וטלפון לפני פרסום האתר.</p>
+    <p class="fine">עדכון אחרון של ההצהרה: 29.11.2026.</p>
+  </template>
+
   <!-- Detail window: bottom sheet on phones, centered dialog on larger screens. -->
   <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
     <div class="sheet-head">
       <button type="button" class="sheet-back" id="sheet-back" aria-label="חזרה" hidden><span class="ms flip" aria-hidden="true">arrow_back</span></button>
-      <h2 id="sheet-title"></h2>
+      <h2 id="sheet-title" tabindex="-1"></h2>
       <button type="button" class="sheet-close" id="sheet-close" aria-label="סגירה"><span class="ms" aria-hidden="true">close</span></button>
     </div>
-    <div class="sheet-body" id="sheet-body"></div>
+    <!-- focusable so keyboard users can scroll long windows that contain only text -->
+    <div class="sheet-body" id="sheet-body" tabindex="0" role="region" aria-labelledby="sheet-title"></div>
   </dialog>
 
-  <nav class="bottomnav" aria-label="ניווט ראשי">
+  <nav class="bottomnav" id="bottomnav" aria-label="ניווט ראשי" hidden>
     <button data-goto="entry" class="on"><span class="ms" aria-hidden="true">login</span><span>כניסה</span></button>
     <button data-goto="profile" disabled><span class="ms" aria-hidden="true">account_circle</span><span>פרופיל</span></button>
     <button data-goto="results" disabled><span class="ms" aria-hidden="true">analytics</span><span>תוצאות וניתוח</span></button>
