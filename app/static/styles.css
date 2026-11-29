@@ -4,14 +4,14 @@
   --navy-2: #1e293b;
   --ink: #0b1c30;
   --ink-2: #45464d;
-  --muted: #64748b;
+  --muted: #526077;
   --canvas: #f8fafc;
   --surface: #ffffff;
   --tile: #eff4ff;
   --tile-2: #e5eeff;
   --line: #e2e8f0;
   --line-2: #cbd5e1;
-  --emerald: #059669;
+  --emerald: #047857;
   --emerald-ink: #065f46;
   --emerald-bg: #ecfdf5;
   --emerald-line: #a7f3d0;
@@ -451,3 +451,46 @@ dialog.sheet::backdrop { background: rgba(15, 23, 42, .45); }
 .avatar:has(img:not([hidden])) { border-style: solid; border-color: transparent; }
 .avatar-remove { position: absolute; top: -4px; inset-inline-start: -4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .avatar-remove .ms { font-size: 16px; }
+
+/* "?" button: shows an explanation only when pressed */
+.help-q { width: 36px; height: 36px; flex: none; border-radius: 50%; border: 1px solid var(--sky-line); background: var(--sky-bg); color: var(--sky-ink); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.help-q[aria-expanded="true"] { background: var(--sky); color: #fff; }
+.help-q:focus-visible { outline: 3px solid #7dd3fc; outline-offset: 2px; }
+#how-body > .feature + .feature { margin-top: 10px; }
+
+/* ================= Accessibility (IS 5568 / WCAG 2.0 AA). Keep these rules last. ================= */
+:root { --brand-text: #0f172a; --focus: #0369a1; }
+:root[data-theme="dark"] { --brand-text: #dbe6f5; --focus: #7dd3fc; }
+
+/* Text in the brand colour must stay readable in both themes (--navy is a background colour). */
+.icon-bubble, .btn-ghost, .plan-item.high .n, .blk.fact .lbl, .q-num, .sheet-close, .sheet-back, .bottomnav button.on, .avatar { color: var(--brand-text); }
+.blk.fact { border-color: var(--brand-text); }
+
+/* White text needs at least 4.5:1. */
+.btn-ai, .help-q[aria-expanded="true"] { background: #0369a1; }
+.btn-ai:hover { background: #075985; }
+.ret-in, .blk.ai .lbl { color: var(--sky-ink); }
+.next-step p { color: var(--ink); }
+:root[data-theme="dark"] .avatar-remove { background: #b91c1c; }
+
+/* One clear focus ring everywhere, never hidden under the sticky bars. */
+:root:root :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+:root:root .scale input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+html { scroll-padding-top: 72px; scroll-padding-bottom: 96px; }
+
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.skip-link { position: absolute; inset-inline-start: 12px; top: -80px; z-index: 100; background: var(--surface); color: var(--ink); border-radius: var(--r-sm); padding: 10px 16px; font-weight: 600; }
+.skip-link:focus { top: 8px; }
+
+.sitefoot { max-width: 760px; margin: 0 auto; padding: 0 16px 16px; text-align: center; }
+.linkbtn { font: inherit; background: none; border: 0; color: var(--sky-ink); text-decoration: underline; cursor: pointer; padding: 10px; min-height: 44px; }
+
+.chart-data summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.chart-data th, .chart-data td { padding: 4px 8px; text-align: start; }
+
+@media (max-width: 420px) { .appbar-end .pill-proto { white-space: normal; text-align: center; } }
+
+/* Respect the device setting for reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}

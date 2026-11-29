@@ -22,6 +22,8 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main" id="skip-link">דילוג לתוכן הראשי</a>
+  <div class="sr-only" id="announcer" role="status" aria-live="polite"></div>
   <header class="appbar">
     <div class="appbar-in">
       <div class="brand">
@@ -40,7 +42,9 @@
     </div>
   </header>
 
-  <main class="shell">
+  <main class="shell" id="main" tabindex="-1">
+    <noscript><p class="card">כדי להשתמש באתר צריך להפעיל JavaScript בדפדפן.</p></noscript>
+
     <!-- ================= 1. כניסה ================= -->
     <section id="screen-entry" class="screen">
       <div class="hero">
@@ -66,7 +70,7 @@
           </div>
           <span class="pill pill-amber" title="השיחה מתנהלת לפי תסריט קבוע בקוד. עדיין לא חובר מודל AI.">תסריט – לא מודל AI</span>
         </div>
-        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <div class="chat-log" id="chat-log" role="log" aria-live="off" aria-label="היסטוריית השיחה" tabindex="0"></div>
         <div class="chips" id="chat-quick"></div>
         <form class="chat-input" id="chat-form" autocomplete="off">
           <input id="chat-text" type="text" placeholder="כתוב/י תשובה…" aria-label="תשובה לשאלה">
@@ -104,10 +108,15 @@
         <p class="fine">לא מתבצעת פנייה למסלקה הפנסיונית או לקרן פנסיה. נתוני השוק נקראים מהמאגר המקומי שנאסף מ-data.gov.il.</p>
       </div>
 
-      <div class="section-head"><h2>איך זה עובד</h2></div>
-      <div class="feature"><span class="icon-bubble ms" aria-hidden="true">query_stats</span><div><h3>השוואה לנתוני שוק אמיתיים</h3><p>דמי הניהול מושווים לממוצעים שנגבו בפועל בקרנות המקיפות, לפי מאגר פנסיה-נט של רשות שוק ההון.</p></div></div>
-      <div class="feature"><span class="icon-bubble ms" aria-hidden="true">terminal</span><div><h3>חישוב דטרמיניסטי בקוד</h3><p>כל הסכומים מחושבים בקוד עם נוסחאות גלויות ונבדקות. מודל שפה אינו מחשב סכומים.</p></div></div>
-      <div class="feature"><span class="icon-bubble emerald ms" aria-hidden="true">visibility</span><div><h3>הפרדה ושקיפות</h3><p>הבחנה ברורה בין עובדות, הערכות לפי הנחות וניסוח. לכל ממצא יש מקור, רמת ודאות ורמת סיכון.</p></div></div>
+      <div class="section-head">
+        <h2>איך זה עובד</h2>
+        <button type="button" class="help-q" id="how-toggle" aria-expanded="false" aria-controls="how-body" aria-label="הצגת ההסבר איך זה עובד" title="איך זה עובד">?</button>
+      </div>
+      <div id="how-body" hidden>
+        <div class="feature"><span class="icon-bubble ms" aria-hidden="true">query_stats</span><div><h3>השוואה לנתוני שוק אמיתיים</h3><p>דמי הניהול מושווים לממוצעים שנגבו בפועל בקרנות המקיפות, לפי מאגר פנסיה-נט של רשות שוק ההון.</p></div></div>
+        <div class="feature"><span class="icon-bubble ms" aria-hidden="true">terminal</span><div><h3>חישוב דטרמיניסטי בקוד</h3><p>כל הסכומים מחושבים בקוד עם נוסחאות גלויות ונבדקות. מודל שפה אינו מחשב סכומים.</p></div></div>
+        <div class="feature"><span class="icon-bubble emerald ms" aria-hidden="true">visibility</span><div><h3>הפרדה ושקיפות</h3><p>הבחנה ברורה בין עובדות, הערכות לפי הנחות וניסוח. לכל ממצא יש מקור, רמת ודאות ורמת סיכון.</p></div></div>
+      </div>
 
       <div class="card card-soft" id="entry-next" hidden>
         <h2 id="entry-next-title">הפרופיל מוכן</h2>
@@ -190,13 +199,14 @@
         <button class="btn btn-ai btn-block" id="btn-analyze"><span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי</button>
         <div class="label mt">שלבי התהליך</div>
         <ul class="steps" id="steps"></ul>
-        <div class="alert alert-error" id="analyze-error" hidden></div>
+        <div class="alert alert-error" id="analyze-error" role="alert" hidden></div>
         <button class="btn btn-primary btn-block" id="btn-to-results" hidden data-goto="results">מעבר לדוח התוצאות וההמלצות <span class="ms" aria-hidden="true">arrow_back</span></button>
       </div>
     </section>
 
     <!-- ================= 3. תוצאות ================= -->
     <section id="screen-results" class="screen" hidden>
+      <h1 class="sr-only">תוצאות וניתוח</h1>
       <div id="results-empty" class="card"><p class="sub">עדיין לא בוצע ניתוח. עבור לפרופיל ולחץ על "נתח את המצב הפנסיוני שלי".</p></div>
       <div id="results"></div>
     </section>
@@ -217,6 +227,10 @@
     </section>
   </main>
 
+  <footer class="sitefoot">
+    <button type="button" class="linkbtn" id="btn-a11y-statement">הצהרת נגישות</button>
+  </footer>
+
   <!-- Detail window: bottom sheet on phones, centered dialog on larger screens. -->
   <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
     <div class="sheet-head">
@@ -228,7 +242,7 @@
   </dialog>
 
   <nav class="bottomnav" aria-label="ניווט ראשי">
-    <button data-goto="entry" class="on"><span class="ms" aria-hidden="true">login</span><span>כניסה</span></button>
+    <button data-goto="entry" class="on" aria-current="page"><span class="ms" aria-hidden="true">login</span><span>כניסה</span></button>
     <button data-goto="profile" disabled><span class="ms" aria-hidden="true">account_circle</span><span>פרופיל</span></button>
     <button data-goto="results" disabled><span class="ms" aria-hidden="true">analytics</span><span>תוצאות וניתוח</span></button>
     <button data-goto="survey" disabled><span class="ms" aria-hidden="true">rate_review</span><span>שאלון משוב</span></button>
