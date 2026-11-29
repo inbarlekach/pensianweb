@@ -42,22 +42,43 @@ const GLOSSARY = {
 };
 const SURVEY_DEFAULTS = { q1: "new", q2: "4", q3: "yes", q3a: ["fund", "advisor"], q4: "4", q5: "רציתי לדעת מה הקרן הנוכחית שלי מציעה בפועל, ולא רק מה הממוצע." };
 
-const state = { profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
+const state = { user: null, profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
   chat: { state: null, log: [], quick: [], summary: null } };
 
-// Per-tab persistence only (never sent to the server for storage).
+// Per-tab persistence only (never sent to the server for storage). Keyed by account, so one
+// user never sees another's profile in the same browser.
 const STORE_KEY = "pension-demo-v1";
+const userKey = (base) => `${base}:${(state.user || "").toLocaleLowerCase()}`;
 function save() {
   try {
-    sessionStorage.setItem(STORE_KEY, JSON.stringify({ profile: state.profile, source: state.source, chat: state.chat }));
+    sessionStorage.setItem(userKey(STORE_KEY), JSON.stringify({ profile: state.profile, source: state.source, chat: state.chat }));
   } catch { /* storage unavailable: the app still works for this page view */ }
 }
 function load() {
-  try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || "null"); } catch { return null; }
+  try { return JSON.parse(sessionStorage.getItem(userKey(STORE_KEY)) || "null"); } catch { return null; }
+}
+
+// ---------------- accessibility helpers ----------------
+const reducedMotion = () => !!window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const scrollMode = () => (reducedMotion() ? "auto" : "smooth");
+// One polite live region: screen readers hear only what is new, not a whole re-rendered list.
+function announce(text) {
+  const el = $("#announcer");
+  el.textContent = "";
+  setTimeout(() => { el.textContent = text; }, 60);
+}
+function focusEl(el) {
+  if (!el) return;
+  if (!el.matches("button, input, textarea, select, a[href], [tabindex]")) el.setAttribute("tabindex", "-1");
+  el.focus({ preventScroll: true });
 }
 
 async function getJSON(url, opts) {
   const r = await fetch(url, opts);
+  if (r.status === 401 && state.user) {
+    state.user = null;
+    showAuth("login", "החיבור לחשבון הסתיים. צריך להיכנס שוב.");
+  }
   let body = null;
   try { body = await r.json(); } catch { /* handled below */ }
   if (!r.ok && !(body && body.status)) throw new Error(`שגיאת שרת (${r.status})`);
@@ -83,13 +104,149 @@ function applyTheme(t, { persist = true } = {}) {
   if (state.chart && on) drawChart(on.dataset.sc);   // chart colours are read from the theme tokens
 }
 
+// ---------------- account: sign up / sign in ----------------
+const APP_TITLE = "בודק דמי ניהול – אבטיפוס";
+const AUTH_MODES = {
+  register: { title: "יצירת חשבון", intro: "כדי להיכנס לאתר צריך ליצור שם משתמש וסיסמה.", submit: "יצירת חשבון וכניסה", url: "/api/auth/register" },
+  login: { title: "כניסה לחשבון", intro: "כניסה עם שם המשתמש והסיסמה שיצרת.", submit: "כניסה", url: "/api/auth/login" },
+};
+let authMode = "register";
+let authBusy = false;
+
+function clearAuthError() {
+  $("#auth-error").hidden = true;
+  $("#auth-error").textContent = "";
+  for (const id of ["auth-username", "auth-password", "auth-confirm"]) {
+    const el = $(`#${id}`);
+    el.removeAttribute("aria-invalid");
+    const hint = $(`#${id}-hint`);
+    if (hint) el.setAttribute("aria-describedby", hint.id); else el.removeAttribute("aria-describedby");
+  }
+}
+
+// The error is written in text, linked to its field, and focus moves to that field.
+function authError(message, field) {
+  clearAuthError();
+  $("#auth-error").textContent = message;
+  $("#auth-error").hidden = false;
+  const el = field && $(`#auth-${field}`);
+  if (!el) return;
+  el.setAttribute("aria-invalid", "true");
+  el.setAttribute("aria-describedby", [el.getAttribute("aria-describedby"), "auth-error"].filter(Boolean).join(" "));
+  el.focus();
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const m = AUTH_MODES[mode], reg = mode === "register";
+  $("#auth-title").textContent = m.title;
+  $("#auth-intro").textContent = m.intro;
+  $("#auth-submit").textContent = m.submit;
+  $("#auth-confirm-field").hidden = !reg;
+  $("#auth-password").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+  $("#auth-password-hint").hidden = !reg;
+  $("#auth-username-hint").hidden = !reg;
+  document.querySelectorAll("[data-auth-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.authMode === mode)));
+  $("#appbar-sub").textContent = m.title;
+  document.title = `${m.title} – ${APP_TITLE}`;
+  clearAuthError();
+}
+
+function showAuth(mode, message) {
+  if ($("#sheet").open) $("#sheet").close();
+  document.querySelectorAll(".screen").forEach((s) => (s.hidden = true));
+  $("#bottomnav").hidden = true;
+  $("#btn-logout").hidden = true;
+  $("#auth").hidden = false;
+  setAuthMode(mode);
+  if (message) authError(message);
+  focusEl($("#auth-title"));
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  if (authBusy) return;
+  const username = $("#auth-username").value.trim();
+  const password = $("#auth-password").value;
+  if (!username) return authError("צריך למלא שם משתמש.", "username");
+  if (!password) return authError("צריך למלא סיסמה.", "password");
+  if (authMode === "register" && password !== $("#auth-confirm").value) return authError("שתי הסיסמאות לא זהות.", "confirm");
+  authBusy = true;
+  clearAuthError();
+  announce("בודק את הפרטים…");
+  let r, body = null;
+  try {
+    r = await fetch(AUTH_MODES[authMode].url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+    body = await r.json();
+  } catch { /* handled below */ }
+  authBusy = false;
+  if (!r || !body) return authError("לא ניתן להתחבר לשרת. אפשר לנסות שוב.");
+  if (!r.ok) return authError(body.error || `שגיאת שרת (${r.status})`, body.field);
+  // A fresh page after a session ended, so no state from an earlier account stays in memory.
+  if (startedFor && startedFor !== body.username) { location.reload(); return; }
+  $("#auth-form").reset();
+  enterSite(body.username);
+}
+
+let startedFor = null;
+function enterSite(username) {
+  state.user = username;
+  $("#auth").hidden = true;
+  $("#bottomnav").hidden = false;
+  $("#btn-logout").hidden = false;
+  go("entry");
+  announce(`נכנסת לחשבון ${username}`);
+  if (!startedFor) { startedFor = username; startApp(); }
+}
+
+async function logout() {
+  try { await fetch("/api/auth/logout", { method: "POST" }); } catch {
+    announce("היציאה נכשלה. אפשר לנסות שוב.");
+    return;
+  }
+  try { sessionStorage.removeItem(userKey(STORE_KEY)); } catch {}
+  location.reload();
+}
+
+function bindAuth() {
+  $("#auth-form").addEventListener("submit", submitAuth);
+  document.querySelectorAll("[data-auth-mode]").forEach((b) => b.addEventListener("click", () => setAuthMode(b.dataset.authMode)));
+  $("#auth-show").addEventListener("change", (e) => {
+    for (const id of ["auth-password", "auth-confirm"]) $(`#${id}`).type = e.target.checked ? "text" : "password";
+  });
+  $("#btn-logout").addEventListener("click", logout);
+}
+
+// ---------------- accessibility statement ----------------
+function openStatement() {
+  const li = (a) => `<ul class="mini-list">${a.map((x) => `<li>${x}</li>`).join("")}</ul>`;
+  openSheet("הצהרת נגישות", `
+    <p>האתר הוא אבטיפוס לימודי. ההתאמות נעשו לפי הדרישות המתוארות באתר <a href="https://www.kolzchut.org.il/he/הנגשת_אתרי_אינטרנט_ואפליקציות_לאנשים_עם_מוגבלות" target="_blank" rel="noopener">כל-זכות: הנגשת אתרי אינטרנט</a>: תקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), תשע"ג-2013, ותקן ישראלי 5568 חלק 1. היעד הוא רמה AA.</p>
+    <p><b>האתר עדיין לא נבדק על ידי מורשה נגישות, ולכן איננו מצהירים שהוא עומד בתקן במלואו.</b></p>
+    <h3>מה הותאם</h3>
+    ${li(["הפעלה במקלדת בלבד, קישור דילוג לתוכן וסימון ברור של המיקוד", "כותרות, אזורי עמוד ותוויות לשדות, והודעות שמוקראות לקורא מסך", "העברת המיקוד כשמחליפים מסך", "ניגודיות צבעים במצב בהיר ובמצב כהה", "טופס הרשמה וכניסה בלי חידות ובלי הגבלת זמן, עם אפשרות להדביק ולהציג את הסיסמה", "טבלה כחלופה לגרף, וקו מקווקו להבחנה שלא תלויה בצבע", "צמצום תנועה לפי הגדרת המכשיר"])}
+    <h3>איך מפעילים</h3>
+    ${li(["Tab ו-Shift+Tab: מעבר בין רכיבים", "Enter או רווח: הפעלת כפתור", "Esc: סגירת חלון", "Ctrl יחד עם + או −: הגדלה והקטנה של התצוגה", "הכפתור בראש העמוד מחליף בין מצב בהיר לכהה, והבחירה נשמרת בדפדפן"])}
+    <h3>מה עדיין לא נבדק או לא הונגש</h3>
+    ${li(["לא בוצעה בדיקה עם קורא מסך (למשל NVDA או VoiceOver) ולא עם משתמשים עם מוגבלות", "אתרים חיצוניים שאליהם יש קישורים אינם בשליטתנו", "עדיין לא הוגדרה דרך חלופית לקבלת המידע"])}
+    <h3>דיווח על בעיית נגישות</h3>
+    <p>שם ופרטי הקשר של האחראים לנגישות: <b>טרם הוגדרו</b>. יש להשלים אותם לפני שהאתר ניתן לציבור.</p>
+    <p>לפי כל-זכות, אחרי שמודיעים למפעיל אתר על ליקוי נגישות יש לו 60 ימים לתקן. אפשר לפנות גם לנציבות שוויון זכויות לאנשים עם מוגבלות: *6763.</p>
+    <p class="fine">ההצהרה עודכנה בתאריך 29.11.2026.</p>`);
+}
+
 // ---------------- navigation ----------------
 function go(name) {
   if (!state.unlocked.has(name)) return;
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== `screen-${name}`));
-  document.querySelectorAll(".bottomnav button").forEach((b) => b.classList.toggle("on", b.dataset.goto === name));
+  document.querySelectorAll(".bottomnav button").forEach((b) => {
+    b.classList.toggle("on", b.dataset.goto === name);
+    if (b.dataset.goto === name) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   $("#appbar-sub").textContent = SUB[name];
+  document.title = `${SUB[name]} – ${APP_TITLE}`;
   window.scrollTo({ top: 0 });
+  focusEl(document.querySelector(`#screen-${name} h1`));
 }
 function unlock(name) {
   state.unlocked.add(name);
@@ -129,7 +286,11 @@ async function applyProfile(raw, source, { silent = false } = {}) {
     ? "נטען פרופיל ההדגמה של עידו. הנתונים לא נשלפו ממאגר ממשלתי או מקרן פנסיה."
     : `נוצר פרופיל מהשיחה (${p.name}). הנתונים לא אומתו מול מקור כלשהו.`;
   save();
-  if (!silent) $("#entry-next").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (!silent) {
+    $("#entry-next").scrollIntoView({ behavior: scrollMode(), block: "center" });
+    focusEl($("#entry-next-title"));
+    announce(`הפרופיל מוכן. ${$("#entry-next-text").textContent}`);
+  }
 }
 
 // ---------------- 1. entry ----------------
@@ -155,6 +316,7 @@ async function connect() {
     btn.disabled = false;
     btn.innerHTML = '<span class="ms" aria-hidden="true">sync</span> נסה שוב';
     setStatus("profile", false, null, "נכשל", "pill-danger");
+    announce("טעינת פרופיל ההדגמה נכשלה");
     return;
   }
   await sleep(Math.max(0, 1100 - (Date.now() - t0)));
@@ -180,10 +342,10 @@ function renderChat() {
   const log = $("#chat-log");
   log.innerHTML = state.chat.log.map((m) => {
     if (m.who === "summary") {
-      const rows = m.rows.map((r) => `<div class="row"><span class="k">${esc(r.label)}</span><span class="v${r.missing ? " miss" : ""}">${esc(r.value)}</span>${m.final ? "" : `<button type="button" data-edit="${esc(r.label)}">תיקון</button>`}</div>`).join("");
+      const rows = m.rows.map((r) => `<div class="row"><span class="k">${esc(r.label)}</span><span class="v${r.missing ? " miss" : ""}">${esc(r.value)}</span>${m.final ? "" : `<button type="button" data-edit="${esc(r.label)}" aria-label="תיקון: ${esc(r.label)}">תיקון</button>`}</div>`).join("");
       return `<div class="summary" role="group" aria-label="סיכום הפרופיל">${rows}</div>`;
     }
-    return `<div class="msg ${m.who}${m.err ? " err" : ""}">${esc(m.text)}</div>`;
+    return `<div class="msg ${m.who}${m.err ? " err" : ""}"><span class="sr-only">${m.who === "user" ? "את/ה: " : "המערכת: "}</span>${esc(m.text)}</div>`;
   }).join("");
   $("#chat-quick").innerHTML = state.chat.quick.map((q) =>
     `<button type="button" class="chip${q === "אישור ויצירת פרופיל" ? " primary" : ""}" data-q="${esc(q)}">${esc(q)}</button>`).join("")
@@ -206,6 +368,7 @@ async function chatSend(text) {
     state.chat.log.push({ who: "bot", text: `השיחה נכשלה: ${e.message}. אפשר לנסות שוב.`, err: true });
     $("#chat-text").disabled = false;
     renderChat();
+    announce(`השיחה נכשלה: ${e.message}. אפשר לנסות שוב.`);
     return;
   }
   state.chat.log.pop();
@@ -221,8 +384,9 @@ async function chatSend(text) {
   $("#chat-text").placeholder = turn.state.phase === "done" ? "הפרופיל נוצר" : "כתוב/י תשובה…";
   renderChat();
   save();
+  announce(turn.messages.join(" "));
   if (turn.profile) await applyProfile(turn.profile, "chat");
-  else $("#chat-text").focus({ preventScroll: true });
+  else if (text) $("#chat-text").focus({ preventScroll: true }); // not on first load: focus stays on the heading
 }
 
 function bindChat() {
@@ -236,7 +400,7 @@ function bindChat() {
   $("#chat-quick").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.demo) { $("#btn-connect").scrollIntoView({ behavior: "smooth", block: "center" }); connect(); return; }
+    if (b.dataset.demo) { $("#btn-connect").scrollIntoView({ behavior: scrollMode(), block: "center" }); connect(); return; }
     chatSend(b.dataset.q);
   });
   $("#chat-log").addEventListener("click", (e) => {
@@ -252,13 +416,17 @@ function showAvatar(url) {
   if (url) $("#avatar-img").src = url;
   $("#avatar-remove").hidden = !url;
 }
+function loadAvatar() {
+  try { showAvatar(localStorage.getItem(userKey(AVATAR_KEY))); } catch { showAvatar(null); }
+}
 function initAvatar() {
-  try { showAvatar(localStorage.getItem(AVATAR_KEY)); } catch { showAvatar(null); }
   $("#avatar-btn").addEventListener("click", () => $("#avatar-file").click());
   $("#avatar-remove").addEventListener("click", () => {
-    try { localStorage.removeItem(AVATAR_KEY); } catch {}
+    try { localStorage.removeItem(userKey(AVATAR_KEY)); } catch {}
     $("#avatar-file").value = "";
     showAvatar(null);
+    $("#avatar-btn").focus(); // the remove button just disappeared
+    announce("התמונה הוסרה");
   });
   $("#avatar-file").addEventListener("change", (e) => {
     const f = e.target.files[0];
@@ -273,8 +441,9 @@ function initAvatar() {
       c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
       URL.revokeObjectURL(src);
       const url = c.toDataURL("image/jpeg", 0.85);
-      try { localStorage.setItem(AVATAR_KEY, url); } catch {}
+      try { localStorage.setItem(userKey(AVATAR_KEY), url); } catch {}
       showAvatar(url);
+      announce("התמונה עודכנה");
     };
     img.onerror = () => { URL.revokeObjectURL(src); alert("לא ניתן לקרוא את התמונה."); };
     img.src = src;
@@ -332,9 +501,11 @@ async function analyze() {
     err.hidden = false;
     err.innerHTML = `<span class="ms" aria-hidden="true">error</span><div><b>הניתוח לא הושלם.</b> ${esc(e.message)}. לא מוצגות תוצאות.</div>`;
     btn.disabled = false;
+    btn.focus();
     return;
   }
   list.innerHTML = "";
+  announce("מריץ את הניתוח");
   for (const s of res.steps || []) {
     await sleep(320);
     const [pt, pc] = STEP_PILL[s.status] || ["?", "pill-neutral"];
@@ -346,6 +517,7 @@ async function analyze() {
   if (res.status === "failed" || res.status === "invalid_input") {
     err.hidden = false;
     err.innerHTML = `<span class="ms" aria-hidden="true">error</span><div><b>הניתוח לא הושלם.</b> ${esc(res.error)} השלבים למעלה מוצגים כפי שבוצעו בשרת.</div>`;
+    btn.focus();
     return;
   }
   state.result = res;
@@ -354,6 +526,8 @@ async function analyze() {
   unlock("results");
   unlock("survey");
   $("#btn-to-results").hidden = false;
+  $("#btn-to-results").focus({ preventScroll: true });
+  announce("הניתוח הושלם. אפשר לעבור לדוח התוצאות.");
 }
 
 // ---------------- 3. results: a short summary + detail windows ----------------
@@ -373,6 +547,7 @@ function paintSheet() {
   $("#sheet-back").hidden = !sheet.stack.length;
   $("#sheet-body").scrollTop = 0;
   if (s.onOpen) requestAnimationFrame(() => s.onOpen());
+  if ($("#sheet").open) focusEl($("#sheet-title")); // content was swapped inside an open window
 }
 
 function openSheet(title, html, onOpen) {
@@ -536,14 +711,16 @@ const SHEETS = {
     if (!s) { openSheet("מה זה אומר עד הפרישה?", `<p>אין מספיק נתונים לתחזית.</p>`); return; }
     openSheet(`מה זה אומר עד גיל ${p.planned_retirement_age}?`, `
       <p>כך יכול להיראות החיסכון ביום הפרישה, אם תמשיך לשלם את דמי הניהול הנוכחיים, לעומת דמי ניהול בגובה הממוצע ב<b>${esc(s.compared_fund)}</b>. אף אחד לא יודע מה יהיו התשואות, ולכן יש שלושה תרחישים (${term("scenario", "מה זה תרחיש?")}).</p>
-      <div class="seg" role="tablist">${s.items.map((i) => `<button role="tab" data-sc="${esc(i.scenario)}" class="${i.scenario === "central" ? "on" : ""}"><b>${esc(i.label)}</b>${(i.annual_real_return * 100).toFixed(1)}%</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="בחירת תרחיש">${s.items.map((i) => `<button type="button" aria-pressed="${i.scenario === "central"}" data-sc="${esc(i.scenario)}" class="${i.scenario === "central" ? "on" : ""}"><b>${esc(i.label)}</b>${(i.annual_real_return * 100).toFixed(1)}%</button>`).join("")}</div>
       <div class="scen-panel" id="scen-panel"></div>
       <div class="note"><span class="ms" aria-hidden="true">lock_clock</span><div>הסכומים בכוח הקנייה של היום (${term("real_return", "תשואה ריאלית")}). התשואות הן <b>הנחות</b> להמחשה, לא תחזית ולא הבטחה. קצבה חודשית תחושב בשלב הבא.</div></div>`,
       () => {
         renderScenario("central");
         document.querySelectorAll("#sheet-body .seg button").forEach((b) => b.addEventListener("click", () => {
-          document.querySelectorAll("#sheet-body .seg button").forEach((x) => x.classList.toggle("on", x === b));
+          document.querySelectorAll("#sheet-body .seg button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
           renderScenario(b.dataset.sc);
+          const it = s.items.find((i) => i.scenario === b.dataset.sc);
+          announce(`תרחיש ${it.label}: צבירה עם התנאים שלך ${ils(it.current_final)}, תוספת אפשרית ${ils(it.gap)}`);
         }));
       });
   },
@@ -597,8 +774,17 @@ function renderScenario(name) {
       <div><div class="k">הצבירה בפרישה עם התנאים שלך היום</div>${N(ils(it.current_final))}</div>
       <div class="gain"><div class="k">תוספת אפשרית אם דמי הניהול היו כמו הממוצע</div>כ-${N(ils(it.gap))}</div>
     </div>
-    <div class="chart-box"><canvas id="chart" aria-label="גרף צבירה לפי גיל"></canvas></div>`;
+    <div class="chart-box"><canvas id="chart" role="img" aria-label="גרף צבירה לפי גיל. הנתונים המלאים נמצאים בטבלה שאחרי הגרף."></canvas></div>
+    ${chartTable(it, state.result.scenarios)}`;
   drawChart(name);
+}
+
+// Text alternative for the chart: the same numbers the chart draws.
+function chartTable(it, s) {
+  const rows = it.current_yearly.map((v, k) => `<tr><th scope="row">${s.start_age + k + 1}</th><td class="n">${ils(v)}</td><td class="n">${ils(it.alternative_yearly[k])}</td></tr>`).join("");
+  return `<details class="chart-data"><summary>הנתונים של הגרף בטבלה</summary><div class="table-wrap"><table>
+    <caption class="sr-only">צבירה משוערת לפי גיל, תרחיש ${esc(it.label)}</caption>
+    <thead><tr><th scope="col">גיל</th><th scope="col">התנאים שלך היום</th><th scope="col">ממוצע ${esc(s.compared_fund)}</th></tr></thead><tbody>${rows}</tbody></table></div></details>`;
 }
 
 function drawChart(name) {
@@ -614,11 +800,12 @@ function drawChart(name) {
   state.chart = new Chart(cv, {
     type: "line",
     data: { labels: it.current_yearly.map((_, k) => s.start_age + k + 1), datasets: [
-      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: "#64748b", backgroundColor: "#64748b", pointRadius: 0, borderWidth: 2 },
+      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: "#64748b", backgroundColor: "#64748b", pointRadius: 0, borderWidth: 2, borderDash: [6, 4] },
       { label: `ממוצע ${s.compared_fund}`, data: it.alternative_yearly, borderColor: "#059669", backgroundColor: "rgba(5,150,105,.08)", fill: "-1", pointRadius: 0, borderWidth: 2.5 },
     ] },
     options: {
       maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      ...(reducedMotion() ? { animation: false } : {}),
       plugins: { legend: { rtl: true, labels: { boxWidth: 12, font: { family: "Rubik" } } },
         tooltip: { rtl: true, callbacks: { title: (t) => `גיל ${t[0].label}`, label: (ctx) => `${ctx.dataset.label}: ${ils(ctx.parsed.y)}` } } },
       scales: { x: { grid: { display: false }, ticks: { font: { family: "Rubik" }, maxTicksLimit: 8 } },
@@ -700,17 +887,18 @@ function renderSurvey() {
     ? "בגרסה החיה המשתמשים ימלאו את השאלון אחרי קבלת הדוח. בדמו הזה התשובות הן תשובות לדוגמה של עידו, המשתמש הפיקטיבי. הן <b>אינן</b> תוצאות מדידה אמיתיות, ושום תשובה לא נשמרת."
     : "בגרסה החיה המשתמשים ימלאו את השאלון אחרי קבלת הדוח. זוהי הדמיה: התשובות <b>אינן נשמרות</b> ואינן נספרות כמדידה.";
   const radio = (name, opts) => opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${SURVEY_DEMO[name] === v ? "checked" : ""}> ${l}</label>`).join("");
-  const scale = (name, lo, hi) => `<div class="scale">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="${name}" value="${n}" ${SURVEY_DEMO[name] === String(n) ? "checked" : ""} aria-label="${n}"><span>${n}</span></label>`).join("")}</div><div class="scale-legend"><span>1 = ${lo}</span><span>5 = ${hi}</span></div>`;
+  const scale = (name, lo, hi) => `<div class="scale">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="${name}" value="${n}" ${SURVEY_DEMO[name] === String(n) ? "checked" : ""} aria-label="${n}${n === 1 ? ` – ${lo}` : n === 5 ? ` – ${hi}` : ""}"><span aria-hidden="true">${n}</span></label>`).join("")}</div><div class="scale-legend"><span>1 = ${lo}</span><span>5 = ${hi}</span></div>`;
   const checks = [["fund", "לפנות לקרן בנוגע לדמי ניהול"], ["insurance", "לבדוק את הכיסוי הביטוחי"], ["advisor", "להתייעץ עם יועץ פנסיוני מורשה"], ["other_funds", "לבחון קרנות או מסלולים אחרים"], ["other", "אחר"]]
     .map(([v, l]) => `<label class="opt"><input type="checkbox" name="q3a" value="${v}" ${SURVEY_DEMO.q3a.includes(v) ? "checked" : ""}> ${l}</label>`).join("");
-  const q = (n, title, body) => `<div class="card"><div class="q-head"><span class="q-num">${n}</span><div class="q-title">${title}</div></div>${body}</div>`;
+  // Each question is a named group, so a screen reader says the question with every option.
+  const q = (n, title, body) => `<div class="card" role="group" aria-labelledby="q${n}-title"><div class="q-head"><span class="q-num" aria-hidden="true">${n}</span><h2 class="q-title" id="q${n}-title">${title}</h2></div>${body}</div>`;
   $("#survey-form").innerHTML =
     q(1, "האם זיהית בדוח לפחות הזדמנות אחת לשיפור במצב הפנסיוני שלך?", radio("q1", [["new", "כן, וזה היה חדש לי"], ["known", "כן, אבל כבר ידעתי על זה"], ["none", "לא זיהיתי הזדמנות"]])) +
     q(2, "עד כמה ברורים לך הממצאים וההשלכות הכלכליות שלהם?", scale("q2", "לא ברורים בכלל", "ברורים מאוד")) +
     q(3, "האם אתה מתכוון לפעול בעקבות אחד הממצאים בחודש הקרוב?", radio("q3", [["yes", "כן, בהחלט"], ["likely", "כנראה"], ["unsure", "לא בטוח"], ["no", "לא"]]) +
-      `<div id="q3a-wrap"><div class="label mt">איזו פעולה? (אפשר לסמן כמה)</div>${checks}</div>`) +
+      `<div id="q3a-wrap" role="group" aria-labelledby="q3a-title"><div class="label mt" id="q3a-title">איזו פעולה? (אפשר לסמן כמה)</div>${checks}</div>`) +
     q(4, "עד כמה אתה סומך על הממצאים שהוצגו?", scale("q4", "כלל לא", "מאוד")) +
-    q(5, "מה היה חסר או לא ברור?", `<textarea name="q5" aria-label="תשובה פתוחה">${esc(SURVEY_DEMO.q5)}</textarea>`) +
+    q(5, "מה היה חסר או לא ברור?", `<textarea name="q5" aria-labelledby="q5-title">${esc(SURVEY_DEMO.q5)}</textarea>`) +
     `<button class="btn btn-primary btn-block" type="submit"><span class="ms" aria-hidden="true">task_alt</span> סיום (הדמיה – לא נשמר)</button><p class="fine" id="survey-msg" role="status" style="text-align:center"></p>`;
   const form = $("#survey-form");
   const toggle = () => { const v = form.q3.value; $("#q3a-wrap").hidden = !(v === "yes" || v === "likely"); };
@@ -739,7 +927,17 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#btn-analyze").addEventListener("click", analyze);
   initAvatar();
-  go("entry");
+  bindAuth();
+  $("#btn-a11y-statement").addEventListener("click", openStatement);
+  $("#skip-link").addEventListener("click", (e) => { e.preventDefault(); $("#main").focus(); });
+  // Nothing of the app is shown or loaded until the server confirms who is signed in.
+  fetch("/api/auth/me").then((r) => r.json()).then((me) => (me.username ? enterSite(me.username) : showAuth("register")))
+    .catch(() => showAuth("login", "לא ניתן להתחבר לשרת. אפשר לרענן את העמוד."));
+});
+
+// Runs once, after sign-in.
+function startApp() {
+  loadAvatar();
   getJSON("/api/sources").then((s) => { state.sources = state.sources || s; }).catch(() => {});
   const saved = load();
   if (saved?.chat?.state) {
@@ -752,4 +950,4 @@ document.addEventListener("DOMContentLoaded", () => {
   }
   if (saved?.profile) applyProfile(saved.profile, saved.source, { silent: true });
   else renderSurvey();
-});
+}
