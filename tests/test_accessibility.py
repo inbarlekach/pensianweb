@@ -75,6 +75,20 @@ def test_page_language_direction_and_title():
 
 
 @A11Y
+def test_no_duplicate_ids():
+    """אין שני אלמנטים עם אותו id (שובר תוויות וקוראי מסך)"""
+    ids = [n.attrs["id"] for n in NODES if "id" in n.attrs]
+    assert len(ids) == len(set(ids)), {i for i in ids if ids.count(i) > 1}
+
+
+@A11Y
+def test_no_media_or_documents_without_a_review():
+    """אין וידאו, שמע או קובצי מסמכים. מי שמוסיף כאלה חייב כתוביות/מסמך נגיש ולעדכן את ההצהרה"""
+    assert not by_tag("video", "audio", "iframe", "object", "embed")
+    assert not re.search(r"href=\"[^\"]+\.(pdf|docx?|xlsx?|pptx?)\"", HTML + JS, flags=re.I)
+
+
+@A11Y
 def test_zoom_is_not_blocked():
     """viewport ← לא חוסם הגדלה"""
     assert "user-scalable=no" not in HTML and "maximum-scale" not in HTML
@@ -152,8 +166,12 @@ def test_accessibility_statement_exists_and_is_reachable():
     """הצהרת נגישות ← קיימת, מקושרת מתחתית כל מסך, ומציינת תקן ומגבלות"""
     assert 'data-sheet="accessibility"' in HTML and "accessibility()" in JS
     statement = HTML[HTML.index('<template id="a11y-statement">'):HTML.index("</template>")]
-    for must in ('ת"י 5568', "AA", "מה עדיין לא נבדק", "פנייה בנושא נגישות"):
+    for must in ('ת"י 5568', "AA", "מה עדיין לא נבדק"):
         assert must in statement
+    # the four items Kol Zchut lists as required content of an accessibility statement
+    for heading in ("מה הנגשנו", "איך משתמשים באתר בצורה נגישה",
+                    "מה לא הונגש, ואיך מקבלים את המידע בדרך אחרת", "פנייה בנושא נגישות"):
+        assert f"<h3>{heading}</h3>" in statement, heading
 
 
 @A11Y
