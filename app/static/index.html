@@ -25,6 +25,10 @@
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן הראשי</a>
+  <!-- Accessibility menu tab. Kept here (not at the end of the page) so Tab reaches it early. -->
+  <button type="button" class="a11y-open" id="a11y-open" aria-label="תפריט נגישות" aria-haspopup="dialog" aria-keyshortcuts="Alt+A" title="תפריט נגישות (Alt+A)">
+    <span class="ms" aria-hidden="true">accessible_forward</span>
+  </button>
   <p class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></p>
   <header class="appbar">
     <div class="appbar-in">
@@ -38,9 +42,6 @@
       <div class="appbar-end">
         <span class="pill pill-proto">אבטיפוס לימודי</span>
         <button type="button" class="logout" id="btn-logout" hidden><span class="ms" aria-hidden="true">logout</span> <span>התנתקות</span></button>
-        <button type="button" class="theme-toggle" id="a11y-open" aria-label="תפריט נגישות" aria-haspopup="dialog" aria-keyshortcuts="Alt+A" title="תפריט נגישות (Alt+A)">
-          <span class="ms" aria-hidden="true">accessibility_new</span>
-        </button>
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
           <span class="ms" aria-hidden="true">dark_mode</span>
         </button>
@@ -287,7 +288,7 @@
     <h3>איך משתמשים באתר בצורה נגישה</h3>
     <ul class="mini-list">
       <li><b>מקלדת:</b> המקש Tab עובר לפריט הבא, ו-Shift יחד עם Tab חוזר אחורה. לוחצים על כפתור עם Enter או עם מקש הרווח.</li>
-      <li><b>תפריט נגישות:</b> הכפתור עם סמל האדם בראש הדף, או Alt יחד עם A. "איפוס הכל" מחזיר את התצוגה הרגילה. שינויי הסמן מורגשים רק בשימוש בעכבר.</li>
+      <li><b>תפריט נגישות:</b> הכפתור הכחול עם סמל כיסא הגלגלים, באמצע הצד השמאלי של המסך, או Alt יחד עם A. "איפוס הכל" מחזיר את התצוגה הרגילה. שינויי הסמן מורגשים רק בשימוש בעכבר.</li>
       <li><b>דילוג:</b> בלחיצה הראשונה על Tab מופיע הקישור "דילוג לתוכן הראשי".</li>
       <li><b>חלונות הסבר:</b> המקש Esc או כפתור הסגירה סוגרים אותם.</li>
       <li><b>שאלון:</b> בתוך שאלה עם בחירה אחת עוברים בין התשובות עם מקשי החצים.</li>
@@ -325,10 +326,10 @@
     <p class="fine">עדכון אחרון של ההצהרה: 29.11.2026.</p>
   </template>
 
-  <!-- Accessibility menu: a side panel. Opened from the header button or with Alt+A. -->
+  <!-- Accessibility menu: a side panel. Opened from the tab on the side of the screen or with Alt+A. -->
   <dialog id="a11y-menu" class="a11y-menu" aria-labelledby="a11y-title">
     <div class="a11y-head">
-      <span class="ms" aria-hidden="true">accessibility_new</span>
+      <span class="ms" aria-hidden="true">accessible_forward</span>
       <h2 id="a11y-title">תפריט נגישות</h2>
       <button type="button" class="sheet-close" id="a11y-close" aria-label="סגירת תפריט הנגישות"><span class="ms" aria-hidden="true">close</span></button>
     </div>

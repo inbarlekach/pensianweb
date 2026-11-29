@@ -629,3 +629,26 @@ dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
 :root[data-text] .kv, :root[data-spacing] .kv { grid-template-columns: minmax(0, 1fr); }
 :root[data-text] .finding, :root[data-spacing] .finding { overflow-wrap: anywhere; }
 :root[data-text] .legend, :root[data-spacing] .legend { overflow-wrap: anywhere; }
+
+/* ---------------- menu entry: a tab fixed to the middle of the left side of the screen ---------------- */
+.a11y-open { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 40; width: 44px; height: 52px; border-radius: 0 14px 14px 0; border: 2px solid #ffffff; border-left: 0; background: #1e3a8a; color: #ffffff; display: grid; place-items: center; cursor: pointer; box-shadow: var(--sh-2); padding: 0; }
+.a11y-open .ms { font-size: 28px; }
+/* drawn inside the tab: an outer outline would be cut off by the edge of the screen */
+.a11y-open:focus-visible { outline: 3px solid #ffff00; outline-offset: -7px; }
+:root[data-contrast="high"][data-theme] .a11y-open { background: #000000; border-color: #ffff00; color: #ffff00; }
+/* keep a free strip on that side, so the tab never sits on top of the content */
+@media (max-width: 860px) { main.shell, .site-foot { padding-left: 52px; } }
+@media (max-width: 500px) {
+  .a11y-open { width: 30px; height: 46px; }
+  .a11y-open .ms { font-size: 22px; }
+  main.shell, .site-foot { padding-left: 36px; }
+}
+/* the chart must be able to shrink with its window, or enlarged text makes the window scroll sideways */
+.chart-box { min-width: 0; overflow: hidden; }
+.chart-box canvas { max-width: 100% !important; }
+/* the "learn more" tiles must shrink with their column, otherwise they spill under the side tab */
+@media (max-width: 700px) {
+  :root[data-text] .tilegrid, :root[data-spacing] .tilegrid { grid-template-columns: minmax(0, 1fr); }
+  :root[data-text] .tilebtn, :root[data-spacing] .tilebtn { flex-wrap: wrap; overflow-wrap: anywhere; min-width: 0; }
+  :root[data-text] .tilebtn > span, :root[data-spacing] .tilebtn > span { min-width: 0; }
+}

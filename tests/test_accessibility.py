@@ -284,8 +284,8 @@ def test_menu_toggles_expose_state_in_words_and_aria():
 
 
 @A11Y
-def test_menu_is_reachable_from_header_and_keyboard():
-    """תפריט ← כפתור בכותרת, Alt+A (לפי מקש פיזי, עובד גם במקלדת עברית), ו-AltGr לא מפעיל"""
+def test_menu_is_reachable_from_side_tab_and_keyboard():
+    """תפריט ← לשונית בצד המסך, Alt+A (לפי מקש פיזי, עובד גם במקלדת עברית), ו-AltGr לא מפעיל"""
     opener = next(n for n in NODES if n.attrs.get("id") == "a11y-open")
     assert opener.attrs["aria-keyshortcuts"] == "Alt+A" and opener.attrs["aria-label"]
     assert 'e.code !== "KeyA"' in MENU_JS and "e.ctrlKey" in MENU_JS
@@ -319,3 +319,24 @@ def test_menu_is_described_in_the_statement():
     """הצהרת הנגישות ← מתארת את התפריט ואיך פותחים אותו"""
     statement = HTML[HTML.index('<template id="a11y-statement">'):HTML.index("</template>")]
     assert "תפריט נגישות" in statement and "Alt" in statement
+
+
+@A11Y
+def test_side_tab_is_early_in_keyboard_order():
+    """לשונית הנגישות ← הפריט השני ב-Tab, מיד אחרי קישור הדילוג (ולא בסוף העמוד)"""
+    focusable = [n for n in NODES if n.tag in ("a", "button", "input", "textarea", "select")]
+    assert focusable[0].attrs.get("class") == "skip-link"
+    assert focusable[1].attrs.get("id") == "a11y-open"
+
+
+@A11Y
+def test_side_tab_does_not_cover_content():
+    """לשונית קבועה בצד ← לתוכן נשמר רווח באותו צד במסכים צרים"""
+    assert re.search(r"\.a11y-open \{[^}]*position: fixed", CSS)
+    assert re.search(r"@media \(max-width: \d+px\) \{[^@]*main\.shell[^@]*padding-left", CSS)
+
+
+@A11Y
+def test_chart_can_shrink():
+    """הגרף ← יכול להתכווץ, כדי שלא תהיה גלילה לצדדים בטקסט מוגדל"""
+    assert ".chart-box canvas { max-width: 100% !important; }" in CSS

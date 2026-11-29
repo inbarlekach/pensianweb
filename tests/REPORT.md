@@ -1,8 +1,8 @@
 # דוח מקרי בדיקה
 
-נוצר אוטומטית: 2026-11-29 11:21. הקובץ נכתב מחדש בכל ריצה של pytest.
+נוצר אוטומטית: 2026-11-29 11:46. הקובץ נכתב מחדש בכל ריצה של pytest.
 
-- **סה"כ מקרים:** 269 · **עברו:** 269 · **נכשלו:** 0
+- **סה"כ מקרים:** 272 · **עברו:** 272 · **נכשלו:** 0
 - **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 71 מקרים קריטיים
 - **התראות שווא** (נוצרה הזדמנות במקרה שבו אין לצפות לה): 0 מתוך 4 מקרי ביקורת (0%)
 
@@ -26,7 +26,7 @@
 | 11 ראיון ובניית פרופיל | 24 | 24 |
 | 13 תצוגה ברורה ללא ידע פנסיוני | 12 | 12 |
 | 14 התחברות והרשאות | 29 | 29 |
-| 15 נגישות | 91 | 91 |
+| 15 נגישות | 94 | 94 |
 | 16 פנייה בשם | 7 | 7 |
 
 ## פירוט
@@ -254,10 +254,10 @@
 | `test_wrong_password_and_unknown_user_look_the_same` 🔒 | סיסמה שגויה ומשתמש לא קיים ← אותה הודעה ואותו קוד | ✅ עבר |
 | `test_login_after_logout_is_case_insensitive_on_username` | התחברות עם אותיות גדולות בשם המשתמש ← מצליחה | ✅ עבר |
 | `test_duplicate_username_rejected` | שם משתמש תפוס ← 409 והשדה מסומן | ✅ עבר |
-| `test_invalid_registration_names_the_field[ab-WQ8MoF_jeu4awmjB-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[has space-WQ8MoF_jeu4awmjB-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[<script>-WQ8MoF_jeu4awmjB-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[-WQ8MoF_jeu4awmjB-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[ab--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[has space--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[<script>--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-1234567-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[longname1-longname1-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
@@ -357,11 +357,14 @@
 | `test_focus_and_field_border_contrast[control-line-surface-high]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
 | `test_menu_has_every_option_once` | תפריט הנגישות ← כל תשע האפשרויות, כל אחת פעם אחת | ✅ עבר |
 | `test_menu_toggles_expose_state_in_words_and_aria` | כל מתג בתפריט ← aria-pressed ומלל מצב, ולא רק צבע | ✅ עבר |
-| `test_menu_is_reachable_from_header_and_keyboard` | תפריט ← כפתור בכותרת, Alt+A (לפי מקש פיזי, עובד גם במקלדת עברית), ו-AltGr לא מפעיל | ✅ עבר |
+| `test_menu_is_reachable_from_side_tab_and_keyboard` | תפריט ← לשונית בצד המסך, Alt+A (לפי מקש פיזי, עובד גם במקלדת עברית), ו-AltGr לא מפעיל | ✅ עבר |
 | `test_menu_has_reset_statement_link_and_own_announcer` | תפריט ← איפוס, קישור להצהרה, והכרזה לקורא מסך בתוך החלון | ✅ עבר |
 | `test_menu_preferences_apply_before_first_paint` | הקובץ של התפריט ← נטען ב-head בלי defer, כדי שההעדפות יחולו לפני הציור הראשון | ✅ עבר |
 | `test_paused_animations_also_stop_scripted_motion` | 'עצירת אנימציות' ← משפיעה גם על הגרף ועל גלילה חלקה בקוד | ✅ עבר |
 | `test_menu_is_described_in_the_statement` | הצהרת הנגישות ← מתארת את התפריט ואיך פותחים אותו | ✅ עבר |
+| `test_side_tab_is_early_in_keyboard_order` | לשונית הנגישות ← הפריט השני ב-Tab, מיד אחרי קישור הדילוג (ולא בסוף העמוד) | ✅ עבר |
+| `test_side_tab_does_not_cover_content` | לשונית קבועה בצד ← לתוכן נשמר רווח באותו צד במסכים צרים | ✅ עבר |
+| `test_chart_can_shrink` | הגרף ← יכול להתכווץ, כדי שלא תהיה גלילה לצדדים בטקסט מוגדל | ✅ עבר |
 
 ### 16 פנייה בשם
 
