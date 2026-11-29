@@ -2,7 +2,4 @@
 __pycache__/
 .pytest_cache/
 *.pyc
-# Local demo accounts (password hashes) – never commit
-data/users.json
-data/users.json.tmp
 פמרניאן/

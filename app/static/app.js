@@ -42,20 +42,18 @@ const GLOSSARY = {
 };
 const SURVEY_DEFAULTS = { q1: "new", q2: "4", q3: "yes", q3a: ["fund", "advisor"], q4: "4", q5: "רציתי לדעת מה הקרן הנוכחית שלי מציעה בפועל, ולא רק מה הממוצע." };
 
-const state = { user: null, profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
+const state = { profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
   chat: { state: null, log: [], quick: [], summary: null } };
 
-// Per-tab persistence only (never sent to the server for storage). Keyed by account, so one
-// user never sees another's profile in the same browser.
+// Per-tab persistence only (never sent to the server for storage).
 const STORE_KEY = "pension-demo-v1";
-const userKey = (base) => `${base}:${(state.user || "").toLocaleLowerCase()}`;
 function save() {
   try {
-    sessionStorage.setItem(userKey(STORE_KEY), JSON.stringify({ profile: state.profile, source: state.source, chat: state.chat }));
+    sessionStorage.setItem(STORE_KEY,JSON.stringify({ profile: state.profile, source: state.source, chat: state.chat }));
   } catch { /* storage unavailable: the app still works for this page view */ }
 }
 function load() {
-  try { return JSON.parse(sessionStorage.getItem(userKey(STORE_KEY)) || "null"); } catch { return null; }
+  try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || "null"); } catch { return null; }
 }
 
 // ---------------- accessibility helpers ----------------
@@ -75,10 +73,6 @@ function focusEl(el) {
 
 async function getJSON(url, opts) {
   const r = await fetch(url, opts);
-  if (r.status === 401 && state.user) {
-    state.user = null;
-    showAuth("login", "החיבור לחשבון הסתיים. צריך להיכנס שוב.");
-  }
   let body = null;
   try { body = await r.json(); } catch { /* handled below */ }
   if (!r.ok && !(body && body.status)) throw new Error(`שגיאת שרת (${r.status})`);
@@ -104,118 +98,7 @@ function applyTheme(t, { persist = true } = {}) {
   if (state.chart && on) drawChart(on.dataset.sc);   // chart colours are read from the theme tokens
 }
 
-// ---------------- account: sign up / sign in ----------------
 const APP_TITLE = "בודק דמי ניהול – אבטיפוס";
-const AUTH_MODES = {
-  register: { title: "יצירת חשבון", intro: "כדי להיכנס לאתר צריך ליצור שם משתמש וסיסמה.", submit: "יצירת חשבון וכניסה", url: "/api/auth/register" },
-  login: { title: "כניסה לחשבון", intro: "כניסה עם שם המשתמש והסיסמה שיצרת.", submit: "כניסה", url: "/api/auth/login" },
-};
-let authMode = "register";
-let authBusy = false;
-
-function clearAuthError() {
-  $("#auth-error").hidden = true;
-  $("#auth-error").textContent = "";
-  for (const id of ["auth-username", "auth-password", "auth-confirm"]) {
-    const el = $(`#${id}`);
-    el.removeAttribute("aria-invalid");
-    const hint = $(`#${id}-hint`);
-    if (hint) el.setAttribute("aria-describedby", hint.id); else el.removeAttribute("aria-describedby");
-  }
-}
-
-// The error is written in text, linked to its field, and focus moves to that field.
-function authError(message, field) {
-  clearAuthError();
-  $("#auth-error").textContent = message;
-  $("#auth-error").hidden = false;
-  const el = field && $(`#auth-${field}`);
-  if (!el) return;
-  el.setAttribute("aria-invalid", "true");
-  el.setAttribute("aria-describedby", [el.getAttribute("aria-describedby"), "auth-error"].filter(Boolean).join(" "));
-  el.focus();
-}
-
-function setAuthMode(mode) {
-  authMode = mode;
-  const m = AUTH_MODES[mode], reg = mode === "register";
-  $("#auth-title").textContent = m.title;
-  $("#auth-intro").textContent = m.intro;
-  $("#auth-submit").textContent = m.submit;
-  $("#auth-confirm-field").hidden = !reg;
-  $("#auth-password").setAttribute("autocomplete", reg ? "new-password" : "current-password");
-  $("#auth-password-hint").hidden = !reg;
-  $("#auth-username-hint").hidden = !reg;
-  document.querySelectorAll("[data-auth-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.authMode === mode)));
-  $("#appbar-sub").textContent = m.title;
-  document.title = `${m.title} – ${APP_TITLE}`;
-  clearAuthError();
-}
-
-function showAuth(mode, message) {
-  if ($("#sheet").open) $("#sheet").close();
-  document.querySelectorAll(".screen").forEach((s) => (s.hidden = true));
-  $("#bottomnav").hidden = true;
-  $("#btn-logout").hidden = true;
-  $("#auth").hidden = false;
-  setAuthMode(mode);
-  if (message) authError(message);
-  focusEl($("#auth-title"));
-}
-
-async function submitAuth(e) {
-  e.preventDefault();
-  if (authBusy) return;
-  const username = $("#auth-username").value.trim();
-  const password = $("#auth-password").value;
-  if (!username) return authError("צריך למלא שם משתמש.", "username");
-  if (!password) return authError("צריך למלא סיסמה.", "password");
-  if (authMode === "register" && password !== $("#auth-confirm").value) return authError("שתי הסיסמאות לא זהות.", "confirm");
-  authBusy = true;
-  clearAuthError();
-  announce("בודק את הפרטים…");
-  let r, body = null;
-  try {
-    r = await fetch(AUTH_MODES[authMode].url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
-    body = await r.json();
-  } catch { /* handled below */ }
-  authBusy = false;
-  if (!r || !body) return authError("לא ניתן להתחבר לשרת. אפשר לנסות שוב.");
-  if (!r.ok) return authError(body.error || `שגיאת שרת (${r.status})`, body.field);
-  // A fresh page after a session ended, so no state from an earlier account stays in memory.
-  if (startedFor && startedFor !== body.username) { location.reload(); return; }
-  $("#auth-form").reset();
-  enterSite(body.username);
-}
-
-let startedFor = null;
-function enterSite(username) {
-  state.user = username;
-  $("#auth").hidden = true;
-  $("#bottomnav").hidden = false;
-  $("#btn-logout").hidden = false;
-  go("entry");
-  announce(`נכנסת לחשבון ${username}`);
-  if (!startedFor) { startedFor = username; startApp(); }
-}
-
-async function logout() {
-  try { await fetch("/api/auth/logout", { method: "POST" }); } catch {
-    announce("היציאה נכשלה. אפשר לנסות שוב.");
-    return;
-  }
-  try { sessionStorage.removeItem(userKey(STORE_KEY)); } catch {}
-  location.reload();
-}
-
-function bindAuth() {
-  $("#auth-form").addEventListener("submit", submitAuth);
-  document.querySelectorAll("[data-auth-mode]").forEach((b) => b.addEventListener("click", () => setAuthMode(b.dataset.authMode)));
-  $("#auth-show").addEventListener("change", (e) => {
-    for (const id of ["auth-password", "auth-confirm"]) $(`#${id}`).type = e.target.checked ? "text" : "password";
-  });
-  $("#btn-logout").addEventListener("click", logout);
-}
 
 // ---------------- accessibility statement ----------------
 function openStatement() {
@@ -224,7 +107,7 @@ function openStatement() {
     <p>האתר הוא אבטיפוס לימודי. ההתאמות נעשו לפי הדרישות המתוארות באתר <a href="https://www.kolzchut.org.il/he/הנגשת_אתרי_אינטרנט_ואפליקציות_לאנשים_עם_מוגבלות" target="_blank" rel="noopener">כל-זכות: הנגשת אתרי אינטרנט</a>: תקנות שוויון זכויות לאנשים עם מוגבלות (התאמות נגישות לשירות), תשע"ג-2013, ותקן ישראלי 5568 חלק 1. היעד הוא רמה AA.</p>
     <p><b>האתר עדיין לא נבדק על ידי מורשה נגישות, ולכן איננו מצהירים שהוא עומד בתקן במלואו.</b></p>
     <h3>מה הותאם</h3>
-    ${li(["הפעלה במקלדת בלבד, קישור דילוג לתוכן וסימון ברור של המיקוד", "כותרות, אזורי עמוד ותוויות לשדות, והודעות שמוקראות לקורא מסך", "העברת המיקוד כשמחליפים מסך", "ניגודיות צבעים במצב בהיר ובמצב כהה", "טופס הרשמה וכניסה בלי חידות ובלי הגבלת זמן, עם אפשרות להדביק ולהציג את הסיסמה", "טבלה כחלופה לגרף, וקו מקווקו להבחנה שלא תלויה בצבע", "צמצום תנועה לפי הגדרת המכשיר"])}
+    ${li(["הפעלה במקלדת בלבד, קישור דילוג לתוכן וסימון ברור של המיקוד", "כותרות, אזורי עמוד ותוויות לשדות, והודעות שמוקראות לקורא מסך", "העברת המיקוד כשמחליפים מסך", "ניגודיות צבעים במצב בהיר ובמצב כהה", "טבלה כחלופה לגרף, וקו מקווקו להבחנה שלא תלויה בצבע", "צמצום תנועה לפי הגדרת המכשיר"])}
     <h3>איך מפעילים</h3>
     ${li(["Tab ו-Shift+Tab: מעבר בין רכיבים", "Enter או רווח: הפעלת כפתור", "Esc: סגירת חלון", "Ctrl יחד עם + או −: הגדלה והקטנה של התצוגה", "הכפתור בראש העמוד מחליף בין מצב בהיר לכהה, והבחירה נשמרת בדפדפן"])}
     <h3>מה עדיין לא נבדק או לא הונגש</h3>
@@ -236,7 +119,7 @@ function openStatement() {
 }
 
 // ---------------- navigation ----------------
-function go(name) {
+function go(name, { focus = true } = {}) {
   if (!state.unlocked.has(name)) return;
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== `screen-${name}`));
   document.querySelectorAll(".bottomnav button").forEach((b) => {
@@ -246,7 +129,7 @@ function go(name) {
   $("#appbar-sub").textContent = SUB[name];
   document.title = `${SUB[name]} – ${APP_TITLE}`;
   window.scrollTo({ top: 0 });
-  focusEl(document.querySelector(`#screen-${name} h1`));
+  if (focus) focusEl(document.querySelector(`#screen-${name} h1`));
 }
 function unlock(name) {
   state.unlocked.add(name);
@@ -417,12 +300,12 @@ function showAvatar(url) {
   $("#avatar-remove").hidden = !url;
 }
 function loadAvatar() {
-  try { showAvatar(localStorage.getItem(userKey(AVATAR_KEY))); } catch { showAvatar(null); }
+  try { showAvatar(localStorage.getItem(AVATAR_KEY)); } catch { showAvatar(null); }
 }
 function initAvatar() {
   $("#avatar-btn").addEventListener("click", () => $("#avatar-file").click());
   $("#avatar-remove").addEventListener("click", () => {
-    try { localStorage.removeItem(userKey(AVATAR_KEY)); } catch {}
+    try { localStorage.removeItem(AVATAR_KEY); } catch {}
     $("#avatar-file").value = "";
     showAvatar(null);
     $("#avatar-btn").focus(); // the remove button just disappeared
@@ -441,7 +324,7 @@ function initAvatar() {
       c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
       URL.revokeObjectURL(src);
       const url = c.toDataURL("image/jpeg", 0.85);
-      try { localStorage.setItem(userKey(AVATAR_KEY), url); } catch {}
+      try { localStorage.setItem(AVATAR_KEY, url); } catch {}
       showAvatar(url);
       announce("התמונה עודכנה");
     };
@@ -927,16 +810,9 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#btn-analyze").addEventListener("click", analyze);
   initAvatar();
-  bindAuth();
   $("#btn-a11y-statement").addEventListener("click", openStatement);
   $("#skip-link").addEventListener("click", (e) => { e.preventDefault(); $("#main").focus(); });
-  // Nothing of the app is shown or loaded until the server confirms who is signed in.
-  fetch("/api/auth/me").then((r) => r.json()).then((me) => (me.username ? enterSite(me.username) : showAuth("register")))
-    .catch(() => showAuth("login", "לא ניתן להתחבר לשרת. אפשר לרענן את העמוד."));
-});
-
-// Runs once, after sign-in.
-function startApp() {
+  go("entry", { focus: false }); // on page load the first Tab reaches the skip link
   loadAvatar();
   getJSON("/api/sources").then((s) => { state.sources = state.sources || s; }).catch(() => {});
   const saved = load();
@@ -950,4 +826,4 @@ function startApp() {
   }
   if (saved?.profile) applyProfile(saved.profile, saved.source, { silent: true });
   else renderSurvey();
-}
+});

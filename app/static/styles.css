@@ -485,19 +485,6 @@ html { scroll-padding-top: 72px; scroll-padding-bottom: 96px; }
 .sitefoot { max-width: 760px; margin: 0 auto; padding: 0 16px 16px; text-align: center; }
 .linkbtn { font: inherit; background: none; border: 0; color: var(--sky-ink); text-decoration: underline; cursor: pointer; padding: 10px; min-height: 44px; }
 
-/* Sign up / sign in */
-#auth .card > * + * { margin-top: 14px; }
-.auth-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; background: var(--tile); border-radius: var(--r-md); padding: 4px; }
-.auth-switch button { font: inherit; min-height: 44px; border: 2px solid transparent; border-radius: 10px; background: transparent; color: var(--ink); cursor: pointer; }
-.auth-switch button[aria-pressed="true"] { background: var(--surface); border-color: var(--brand-text); font-weight: 700; }
-#auth-form > * + * { margin-top: 14px; }
-.field label { display: block; font-weight: 600; margin-bottom: 4px; }
-.field input { width: 100%; font: inherit; font-size: 16px; min-height: 48px; padding: 10px 12px; border: 1px solid var(--muted); border-radius: var(--r-sm); background: var(--surface); color: var(--ink); }
-.field input[aria-invalid="true"] { border: 2px solid var(--danger); }
-.field .hint { margin: 4px 0 0; font-size: 13.5px; line-height: 19px; color: var(--muted); }
-.check { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
-.check input { width: 20px; height: 20px; margin: 0; }
-
 .chart-data summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
 .chart-data th, .chart-data td { padding: 4px 8px; text-align: start; }
 

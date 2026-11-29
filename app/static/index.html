@@ -38,9 +38,6 @@
         <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
           <span class="ms" aria-hidden="true">dark_mode</span>
         </button>
-        <button type="button" class="theme-toggle" id="btn-logout" aria-label="יציאה מהחשבון" title="יציאה מהחשבון" hidden>
-          <span class="ms flip" aria-hidden="true">logout</span>
-        </button>
       </div>
     </div>
   </header>
@@ -48,40 +45,8 @@
   <main class="shell" id="main" tabindex="-1">
     <noscript><p class="card">כדי להשתמש באתר צריך להפעיל JavaScript בדפדפן.</p></noscript>
 
-    <!-- ================= 0. הרשמה / כניסה לחשבון ================= -->
-    <section id="auth" aria-labelledby="auth-title" hidden>
-      <div class="card">
-        <h1 id="auth-title" tabindex="-1">יצירת חשבון</h1>
-        <p class="sub" id="auth-intro">כדי להיכנס לאתר צריך ליצור שם משתמש וסיסמה.</p>
-        <div class="note" id="auth-warning"><span class="ms" aria-hidden="true">info</span><div>זהו אבטיפוס לימודי. <b>אין להשתמש בסיסמה שמשמשת אותך באתר אחר</b>, ואין להזין פרטים אישיים אמיתיים.</div></div>
-        <div class="auth-switch" role="group" aria-label="בחירה בין הרשמה לכניסה">
-          <button type="button" data-auth-mode="register" aria-pressed="true">משתמש חדש</button>
-          <button type="button" data-auth-mode="login" aria-pressed="false">יש לי חשבון</button>
-        </div>
-        <form id="auth-form" novalidate>
-          <div class="alert alert-error" id="auth-error" role="alert" hidden></div>
-          <div class="field">
-            <label for="auth-username">שם משתמש</label>
-            <input id="auth-username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="30" aria-describedby="auth-username-hint">
-            <p class="hint" id="auth-username-hint">3 עד 30 תווים, בלי רווחים. אותיות, ספרות, נקודה, מקף או קו תחתון.</p>
-          </div>
-          <div class="field">
-            <label for="auth-password">סיסמה</label>
-            <input id="auth-password" name="password" type="password" autocomplete="new-password" required maxlength="128" aria-describedby="auth-password-hint">
-            <p class="hint" id="auth-password-hint">לפחות 8 תווים, עם אות אחת וספרה אחת לפחות. אפשר להדביק ולהשתמש במנהל סיסמאות.</p>
-          </div>
-          <div class="field" id="auth-confirm-field">
-            <label for="auth-confirm">הקלדת הסיסמה שוב</label>
-            <input id="auth-confirm" name="confirm" type="password" autocomplete="new-password" required maxlength="128">
-          </div>
-          <label class="check"><input type="checkbox" id="auth-show"> הצגת הסיסמה</label>
-          <button type="submit" class="btn btn-primary btn-block" id="auth-submit">יצירת חשבון וכניסה</button>
-        </form>
-      </div>
-    </section>
-
     <!-- ================= 1. כניסה ================= -->
-    <section id="screen-entry" class="screen" hidden>
+    <section id="screen-entry" class="screen">
       <div class="hero">
         <span class="pill pill-sky"><span class="ms sm" aria-hidden="true">school</span> פרויקט אוניברסיטאי</span>
         <h1>האם אתה משלם יותר מדי דמי ניהול בפנסיה?</h1>
@@ -276,7 +241,7 @@
     <div class="sheet-body" id="sheet-body"></div>
   </dialog>
 
-  <nav class="bottomnav" aria-label="ניווט ראשי" id="bottomnav" hidden>
+  <nav class="bottomnav" aria-label="ניווט ראשי">
     <button data-goto="entry" class="on" aria-current="page"><span class="ms" aria-hidden="true">login</span><span>כניסה</span></button>
     <button data-goto="profile" disabled><span class="ms" aria-hidden="true">account_circle</span><span>פרופיל</span></button>
     <button data-goto="results" disabled><span class="ms" aria-hidden="true">analytics</span><span>תוצאות וניתוח</span></button>

@@ -70,14 +70,6 @@ def test_every_visible_input_has_a_name():
 
 
 @A11Y
-def test_sign_in_form_allows_password_managers():
-    assert 'autocomplete="username"' in HTML and 'autocomplete="new-password"' in HTML
-    assert "current-password" in JS
-    assert "onpaste" not in HTML and '"paste"' not in JS
-    assert 'id="auth-show"' in HTML and 'id="auth-error" role="alert"' in HTML
-
-
-@A11Y
 def test_statement_is_reachable_and_does_not_overclaim():
     assert 'id="btn-a11y-statement"' in HTML
     assert "הצהרת נגישות" in JS and "איננו מצהירים שהוא עומד בתקן במלואו" in JS
