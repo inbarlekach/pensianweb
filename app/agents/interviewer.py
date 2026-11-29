@@ -67,6 +67,12 @@ def _summary(st: InterviewState) -> list[SummaryRow]:
             for f in _applicable(st.answers)]
 
 
+def _addressed(st: InterviewState, sentence: str) -> str:
+    """Opens a sentence with the user's name, when one was given."""
+    name = st.answers.get("name")
+    return f"{name}, {sentence}" if name else sentence
+
+
 class ScriptedInterviewer(ProfileInterviewer):
     def _ask(self, st: InterviewState, key: str, pre: list[str]) -> InterviewTurn:
         f = BY_KEY[key]
@@ -77,7 +83,7 @@ class ScriptedInterviewer(ProfileInterviewer):
     def _confirm(self, st: InterviewState, pre: list[str]) -> InterviewTurn:
         st.phase, st.current, st.editing = "confirm", None, False
         rows = _summary(st)
-        msgs = pre + ["זה מה שרשמתי. אפשר לתקן כל שדה, או לאשר וליצור את הפרופיל."]
+        msgs = pre + [_addressed(st, "זה מה שרשמתי. אפשר לתקן כל שדה, או לאשר וליצור את הפרופיל.")]
         if any(r.missing for r in rows):
             msgs.append("שים/י לב: חסרים נתונים שנדרשים להשוואה. אפשר ליצור את הפרופיל, אבל הניתוח יציין מה חסר ולא יציג השוואה.")
         return InterviewTurn(state=st, messages=msgs, quick_replies=[CONFIRM, RESTART], summary=rows)
@@ -118,7 +124,9 @@ class ScriptedInterviewer(ProfileInterviewer):
             if text == CONFIRM:
                 st.phase = "done"
                 profile = intake.build_profile(st.answers, st.missing)
-                return InterviewTurn(state=st, messages=["הפרופיל נוצר ✓ הוא יוצג במסך הפרופיל וישמש לניתוח."],
+                name = st.answers.get("name")
+                thanks = f"תודה {name}! " if name else ""
+                return InterviewTurn(state=st, messages=[thanks + "הפרופיל נוצר ✓ הוא יוצג במסך הפרופיל וישמש לניתוח."],
                                      profile=profile, summary=_summary(st))
             return self._confirm(st, ["לא הבנתי. אפשר לאשר, לתקן שדה או להתחיל מחדש."])
 
@@ -131,7 +139,7 @@ class ScriptedInterviewer(ProfileInterviewer):
             if text == CONTINUE_WITHOUT:
                 st.missing.append(f.key)
                 return self._advance(st, [f"רשמתי ש'{f.label}' חסר. בלי הנתון הזה לא נוכל להשוות לשוק."])
-            msgs = ["זה בסדר, הרבה אנשים לא יודעים."]
+            msgs = [_addressed(st, "זה בסדר, הרבה אנשים לא יודעים.")]
             if f.help:
                 msgs.append(f.help)
             msgs.append("אם אפשר לבדוק עכשיו, כתוב/י את הערך. אחרת אפשר להמשיך בלי הנתון.")
@@ -149,7 +157,8 @@ class ScriptedInterviewer(ProfileInterviewer):
         st.answers[f.key] = value
         if f.key == "marital_status" and not intake.has_partner(value):
             st.answers.pop("spouse_age", None)
-        return self._advance(st, [f"רשמתי: {f.label} – {intake.format_value(f, value)}."])
+        ack = f"שלום {value}, נעים להכיר!" if f.key == "name" else f"רשמתי: {f.label} – {intake.format_value(f, value)}."
+        return self._advance(st, [ack])
 
 
 def get_interviewer() -> ProfileInterviewer:
