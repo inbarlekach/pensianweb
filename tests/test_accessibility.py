@@ -207,6 +207,18 @@ def test_reduced_motion_and_focus_styles_exist():
     assert "prefers-reduced-motion: reduce" in CSS and ":focus-visible { outline: 3px solid var(--focus)" in CSS
 
 
+@A11Y
+def test_accessibility_menu_has_every_option_and_keeps_it():
+    """תפריט נגישות ← תשע האפשרויות, זמין בכל מסך, נשמר בדפדפן, ולכל אפשרות יש עיצוב"""
+    menu = next(n for n in by_tag("dialog") if n.attrs.get("id") == "a11y-menu")
+    keys = [n.attrs["data-a11y"] for n in menu.walk() if "data-a11y" in n.attrs]
+    assert keys == ["links", "contrast", "text", "spacing", "font", "headings", "blackcursor", "bigcursor", "motion"]
+    assert any(n.attrs.get("id") == "a11y-open" and n.attrs.get("aria-label") for n in by_tag("button"))
+    for key in keys:
+        assert f"[data-a11y-{key}" in CSS, key
+    assert HTML.count("pension-a11y") == 1 and '"pension-a11y"' in JS
+
+
 # ---------------- colour contrast, computed from the design tokens ----------------
 def _tokens(selector):
     block = re.search(re.escape(selector) + r"\s*\{(.*?)\n\}", CSS, flags=re.S).group(1)

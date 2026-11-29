@@ -48,7 +48,7 @@ function announce(text) {
   el.textContent = "";
   setTimeout(() => { el.textContent = text; }, 60);
 }
-const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const reducedMotion = () => document.documentElement.hasAttribute("data-a11y-motion") || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
 // "aria-disabled" instead of "disabled" while working, so keyboard focus is not lost.
 const isBusy = (b) => b.getAttribute("aria-disabled") === "true";
@@ -927,7 +927,60 @@ function bindDynamic(root) {
   root.querySelectorAll("details.disclosure").forEach((d) => d.addEventListener("toggle", () => { if (d.open) loadAssumptions(); }, { once: true }));
 }
 
+// ---------------- accessibility menu ----------------
+// A display preference of this browser (not of an account), so it also works before sign-in.
+// Each choice is an html[data-a11y-*] attribute; styles.css does the rest.
+const A11Y_KEY = "pension-a11y";
+const A11Y_OPTIONS = ["links", "contrast", "text", "spacing", "font", "headings", "blackcursor", "bigcursor", "motion"];
+const TEXT_SIZES = ["100%", "115%", "130%", "150%"];
+const a11yLevel = (k) => Number(document.documentElement.getAttribute(`data-a11y-${k}`)) || 0;
+
+function setA11y(key, level) {
+  if (level) document.documentElement.setAttribute(`data-a11y-${key}`, String(level));
+  else document.documentElement.removeAttribute(`data-a11y-${key}`);
+}
+function syncA11yMenu() {
+  document.querySelectorAll("[data-a11y]").forEach((b) => {
+    const level = a11yLevel(b.dataset.a11y);
+    if (b.dataset.a11y === "text") b.classList.toggle("on", level > 0);
+    else b.setAttribute("aria-pressed", String(level > 0));
+  });
+  $("#a11y-text-level").textContent = TEXT_SIZES[a11yLevel("text")] || TEXT_SIZES[0];
+}
+function saveA11y() {
+  const chosen = {};
+  for (const k of A11Y_OPTIONS) if (a11yLevel(k)) chosen[k] = a11yLevel(k);
+  try { localStorage.setItem(A11Y_KEY, JSON.stringify(chosen)); } catch { /* storage unavailable: choices apply for this page view */ }
+}
+function changedA11y(message) {
+  syncA11yMenu();
+  saveA11y();
+  // The status line is inside the window: content outside an open modal is not announced.
+  $("#a11y-menu-status").textContent = message;
+  const on = document.querySelector("#sheet-body .seg button.on");
+  if (state.chart && on) drawChart(on.dataset.sc); // chart colours and animation follow the choices
+}
+function initA11yMenu() {
+  const dlg = $("#a11y-menu");
+  $("#a11y-open").addEventListener("click", () => { $("#a11y-menu-status").textContent = ""; dlg.showModal(); });
+  $("#a11y-close").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); }); // click on the dimmed backdrop
+  document.querySelectorAll("[data-a11y]").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.a11y;
+    const level = k === "text" ? (a11yLevel(k) + 1) % TEXT_SIZES.length : a11yLevel(k) ? 0 : 1;
+    setA11y(k, level);
+    const label = b.querySelector("span:not(.ms)").textContent;
+    changedA11y(k === "text" ? `${label}: ${TEXT_SIZES[level]}` : `${label}: ${level ? "פעיל" : "כבוי"}`);
+  }));
+  $("#a11y-reset").addEventListener("click", () => {
+    A11Y_OPTIONS.forEach((k) => setA11y(k, 0));
+    changedA11y("הגדרות הנגישות אופסו");
+  });
+  syncA11yMenu();
+}
+
 document.addEventListener("DOMContentLoaded", () => {
+  initA11yMenu();
   bindDynamic(document);
   applyTheme(currentTheme(), { persist: false });
   $("#theme-toggle").addEventListener("click", () => applyTheme(currentTheme() === "dark" ? "light" : "dark"));
