@@ -524,3 +524,131 @@ fieldset.subq > legend { padding: 0; }
 :root[data-theme="dark"] .blk.fact,
 :root[data-theme="dark"] .legend .f::before { border-color: var(--control-line); }
 :root[data-theme="dark"] .legend .f::before { background: var(--control-line); }
+
+/* ================= accessibility menu (panel) ================= */
+dialog.a11y-menu { margin: 0; margin-inline-start: auto; inset-block: 0; height: 100%; max-height: 100%; width: min(440px, 100%); max-width: 100%; padding: 0; border: 0; background: var(--surface); color: var(--ink); box-shadow: var(--sh-2); overflow: hidden; }
+dialog.a11y-menu[open] { display: flex; flex-direction: column; }
+dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
+.a11y-head { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--line); flex: none; }
+.a11y-head h2 { flex: 1; }
+.a11y-body { padding: 16px; overflow-y: auto; overscroll-behavior: contain; text-align: center; }
+.a11y-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; }
+.a11y-tile { font: inherit; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 112px; padding: 10px 6px; background: var(--tile); color: var(--ink); border: 1px solid var(--control-line); border-radius: var(--r-lg); cursor: pointer; text-align: center; }
+.a11y-tile .ms { font-size: 28px; }
+.a11y-tile .t { font-size: 14px; font-weight: 600; line-height: 19px; }
+.a11y-tile .s { font-size: 12px; line-height: 16px; color: var(--muted); }
+.a11y-tile.active { background: var(--surface); box-shadow: inset 0 0 0 3px var(--focus); }
+.a11y-tile.active .s { color: var(--ink); font-weight: 700; }
+.a11y-reset { font: inherit; font-weight: 600; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 14px; padding: 8px 18px; border-radius: var(--r-sm); border: 1px solid var(--danger); background: var(--surface); color: var(--danger-ink); cursor: pointer; }
+
+/* ---------------- preference: text size ---------------- */
+:root { --zoom: 1; }
+:root[data-text="1"] { --zoom: 1.15; }
+:root[data-text="2"] { --zoom: 1.3; }
+:root[data-text="3"] { --zoom: 1.5; }
+.appbar-in, main.shell, .site-foot, .bottomnav, .sheet-head, .sheet-body, .a11y-head, .a11y-body { zoom: var(--zoom); }
+:root[data-text] body { padding-bottom: calc(84px * var(--zoom)); }
+:root[data-text] { scroll-padding-block: 16px calc(104px * var(--zoom)); }
+:root[data-text] .appbar { position: static; }   /* an enlarged sticky header would cover too much of a phone */
+:root[data-text] .bottomnav button { min-width: 0; overflow-wrap: anywhere; line-height: 15px; }
+@media (max-width: 700px) {
+  :root[data-text] .grid2, :root[data-text] .matrix, :root[data-text] .scen-kpis, :root[data-text] .tilegrid { grid-template-columns: 1fr; }
+  :root[data-text] .bar-row { grid-template-columns: 6em 1fr 3.4em; }
+  :root[data-text="2"] .a11y-grid, :root[data-text="3"] .a11y-grid { grid-template-columns: 1fr 1fr; }
+}
+
+/* ---------------- preference: line spacing (WCAG 1.4.12 values or more) ---------------- */
+:root[data-spacing] body :is(p, li, dt, dd, div, span:not(.ms), button, label, input, textarea, td, th, h1, h2, h3, legend, summary, a, caption) { line-height: 1.9 !important; letter-spacing: .12em !important; word-spacing: .16em !important; }
+:root[data-spacing] body p { margin-bottom: .8em; }
+
+/* ---------------- preference: readable font (icons keep their icon font) ---------------- */
+:root[data-font] body, :root[data-font] body *:not(.ms) { font-family: Arial, "Segoe UI", Tahoma, sans-serif !important; }
+
+/* ---------------- preference: highlight links and headings ---------------- */
+:root[data-links] a, :root[data-links] .linklike, :root[data-links] button.term, :root[data-links] .summary button { background: #fff3a3 !important; color: #0b1c30 !important; text-decoration: underline solid !important; text-decoration-thickness: 2px !important; font-weight: 700; }
+:root[data-links] a * { color: #0b1c30 !important; }
+:root[data-headings] :is(h1, h2, h3, .q-title) { outline: 3px dashed var(--focus); outline-offset: 3px; border-radius: 4px; }
+:root[data-headings] .verdict h2 { outline-color: #ffff00; }
+
+/* ---------------- preference: pause animations ---------------- */
+:root[data-motion="off"], :root[data-motion="off"] *, :root[data-motion="off"] *::before, :root[data-motion="off"] *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+
+/* ---------------- preference: mouse cursor ---------------- */
+:root[data-black-cursor] body, :root[data-black-cursor] body *:not(input):not(textarea) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M4 2v24l6-6 4 10 5-2-4-10h9z' fill='black' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 4 2, auto !important; }
+:root[data-big-cursor] body, :root[data-big-cursor] body *:not(input):not(textarea) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 32 32'%3E%3Cpath d='M4 2v24l6-6 4 10 5-2-4-10h9z' fill='white' stroke='black' stroke-width='2'/%3E%3C/svg%3E") 8 4, auto !important; }
+:root[data-big-cursor][data-black-cursor] body, :root[data-big-cursor][data-black-cursor] body *:not(input):not(textarea) { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 32 32'%3E%3Cpath d='M4 2v24l6-6 4 10 5-2-4-10h9z' fill='black' stroke='white' stroke-width='2'/%3E%3C/svg%3E") 8 4, auto !important; }
+
+/* ---------------- preference: high contrast (wins over the light and dark themes) ---------------- */
+:root[data-contrast="high"][data-theme] {
+  color-scheme: dark;
+  --navy: #000000;
+  --navy-2: #222222;
+  --ink: #ffffff;
+  --ink-2: #ffffff;
+  --muted: #f0f0f0;
+  --canvas: #000000;
+  --surface: #000000;
+  --tile: #000000;
+  --tile-2: #000000;
+  --line: #ffffff;
+  --line-2: #ffffff;
+  --control-line: #ffffff;
+  --focus: #ffff00;
+  --emerald: #7cfc9a;
+  --emerald-ink: #7cfc9a;
+  --emerald-bg: #000000;
+  --emerald-line: #7cfc9a;
+  --sky: #8fdcff;
+  --sky-ink: #ffff66;
+  --sky-bg: #000000;
+  --sky-line: #ffff66;
+  --amber: #ffd84d;
+  --amber-ink: #ffd84d;
+  --amber-bg: #000000;
+  --amber-line: #ffd84d;
+  --danger: #ff8a8a;
+  --danger-ink: #ffb3b3;
+  --danger-bg: #000000;
+}
+:root[data-contrast="high"][data-theme] :is(.appbar, .bottomnav, .hero, .verdict, .rhero, .kpi, .mcol, .mcol.alt, .scen-panel, .pill, .delta, .card-danger, .card-soft, .icon-bubble, .icon-bubble.danger, .next-step, .msg, .msg.user, .a11y-tile) { background: #000000; }
+:root[data-contrast="high"][data-theme] :is(.card, .kpi, .mcol, .pill, .msg, .tile, .feature, .meta-box, .plan-item, .big-example) { border: 1px solid #ffffff; }
+:root[data-contrast="high"][data-theme] :is(.verdict, .verdict p, .verdict h2, .verdict.good h2, .verdict button.term, .kpi .k, .kpi .why, .kpi .v .to, .kpi.neutral .v, .next-step p, .delta, .brand-mark, .chip.primary, .msg.user) { color: #ffffff; }
+:root[data-contrast="high"][data-theme] .kpi .v { color: #ffff66; }
+:root[data-contrast="high"][data-theme] :is(.btn, .chip, .tilebtn, .a11y-tile, .logout, .theme-toggle, .help-q, .seg button, .auth-switch button) { border: 2px solid #ffffff; }
+:root[data-contrast="high"][data-theme] :is(.btn-ghost, .chip) { background: #000000; color: #ffff66; }
+:root[data-contrast="high"][data-theme] :is(.btn-primary, .btn-ai, .chip.primary, .help-q[aria-expanded="true"], .scale input:checked + span) { background: #ffff00; color: #000000; border-color: #ffff00; }
+:root[data-contrast="high"][data-theme] :is(.btn-primary, .btn-ai) .ms { color: #000000; }
+:root[data-contrast="high"][data-theme] :is([aria-pressed="true"], .seg button.on, .bottomnav button.on, .a11y-tile.active) { outline: 3px solid #ffff00; outline-offset: -5px; }
+:root[data-contrast="high"][data-theme] .bar-fill { background: #8fdcff; opacity: 1; }
+:root[data-contrast="high"][data-theme] .bar-row.me .bar-fill { background: #ffff00; }
+:root[data-contrast="high"][data-theme] .avatar-remove { background: #000000; border: 2px solid #ffffff; }
+/* enlarged or spaced text must wrap, never push the page sideways (WCAG 1.4.10, 1.4.12) */
+:root[data-text] .pill, :root[data-spacing] .pill { white-space: normal; }
+:root[data-text] .row, :root[data-spacing] .row { flex-wrap: wrap; }
+:root[data-text] .seg, :root[data-spacing] .seg { grid-template-columns: repeat(3, minmax(0, 1fr)); overflow-wrap: anywhere; }
+:root[data-text] .kv, :root[data-spacing] .kv { grid-template-columns: minmax(0, 1fr); }
+:root[data-text] .finding, :root[data-spacing] .finding { overflow-wrap: anywhere; }
+:root[data-text] .legend, :root[data-spacing] .legend { overflow-wrap: anywhere; }
+
+/* ---------------- menu entry: a tab fixed to the middle of the left side of the screen ---------------- */
+.a11y-open { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 40; width: 44px; height: 52px; border-radius: 0 14px 14px 0; border: 2px solid #ffffff; border-left: 0; background: #1e3a8a; color: #ffffff; display: grid; place-items: center; cursor: pointer; box-shadow: var(--sh-2); padding: 0; }
+.a11y-open .ms { font-size: 28px; }
+/* drawn inside the tab: an outer outline would be cut off by the edge of the screen */
+.a11y-open:focus-visible { outline: 3px solid #ffff00; outline-offset: -7px; }
+:root[data-contrast="high"][data-theme] .a11y-open { background: #000000; border-color: #ffff00; color: #ffff00; }
+/* keep a free strip on that side, so the tab never sits on top of the content */
+@media (max-width: 860px) { main.shell, .site-foot { padding-left: 52px; } }
+@media (max-width: 500px) {
+  .a11y-open { width: 30px; height: 46px; }
+  .a11y-open .ms { font-size: 22px; }
+  main.shell, .site-foot { padding-left: 36px; }
+}
+/* the chart must be able to shrink with its window, or enlarged text makes the window scroll sideways */
+.chart-box { min-width: 0; overflow: hidden; }
+.chart-box canvas { max-width: 100% !important; }
+/* the "learn more" tiles must shrink with their column, otherwise they spill under the side tab */
+@media (max-width: 700px) {
+  :root[data-text] .tilegrid, :root[data-spacing] .tilegrid { grid-template-columns: minmax(0, 1fr); }
+  :root[data-text] .tilebtn, :root[data-spacing] .tilebtn { flex-wrap: wrap; overflow-wrap: anywhere; min-width: 0; }
+  :root[data-text] .tilebtn > span, :root[data-spacing] .tilebtn > span { min-width: 0; }
+}

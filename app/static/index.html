@@ -18,11 +18,17 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
   <link rel="stylesheet" href="/static/styles.css">
+  <!-- not deferred on purpose: saved display preferences must apply before the first paint -->
+  <script src="/static/a11y-menu.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
   <script src="/static/app.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן הראשי</a>
+  <!-- Accessibility menu tab. Kept here (not at the end of the page) so Tab reaches it early. -->
+  <button type="button" class="a11y-open" id="a11y-open" aria-label="תפריט נגישות" aria-haspopup="dialog" aria-keyshortcuts="Alt+A" title="תפריט נגישות (Alt+A)">
+    <span class="ms" aria-hidden="true">accessible_forward</span>
+  </button>
   <p class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></p>
   <header class="appbar">
     <div class="appbar-in">
@@ -270,6 +276,7 @@
     <p>תקן ישראלי ת"י 5568 ברמה AA. את הבדיקות ביצענו לפי הנחיות WCAG 2.2 ברמה AA. <b>זו אינה הצהרה על עמידה מלאה בתקן:</b> לא בוצעה בדיקה על ידי מורשה נגישות.</p>
     <h3>מה הנגשנו</h3>
     <ul class="mini-list">
+      <li>תפריט נגישות: גודל טקסט, ניגודיות גבוהה, מרווח בין שורות, גופן קריא, הדגשת קישורים וכותרות, סמן שחור או גדול, ועצירת אנימציות.</li>
       <li>שימוש במקלדת בלבד, כולל קישור "דילוג לתוכן הראשי" וסימון ברור של הפריט שבמיקוד.</li>
       <li>כותרות, תוויות לשדות והודעות שגיאה שקשורות לשדה.</li>
       <li>הודעה לקורא מסך על מעבר בין מסכים, הודעות חדשות בשיחה והתקדמות הניתוח.</li>
@@ -281,6 +288,7 @@
     <h3>איך משתמשים באתר בצורה נגישה</h3>
     <ul class="mini-list">
       <li><b>מקלדת:</b> המקש Tab עובר לפריט הבא, ו-Shift יחד עם Tab חוזר אחורה. לוחצים על כפתור עם Enter או עם מקש הרווח.</li>
+      <li><b>תפריט נגישות:</b> הכפתור הכחול עם סמל כיסא הגלגלים, באמצע הצד השמאלי של המסך, או Alt יחד עם A. "איפוס הכל" מחזיר את התצוגה הרגילה. שינויי הסמן מורגשים רק בשימוש בעכבר.</li>
       <li><b>דילוג:</b> בלחיצה הראשונה על Tab מופיע הקישור "דילוג לתוכן הראשי".</li>
       <li><b>חלונות הסבר:</b> המקש Esc או כפתור הסגירה סוגרים אותם.</li>
       <li><b>שאלון:</b> בתוך שאלה עם בחירה אחת עוברים בין התשובות עם מקשי החצים.</li>
@@ -317,6 +325,32 @@
     <p><b>טרם הוגדרו פרטי איש קשר לנגישות.</b> יש להשלים שם, דוא"ל וטלפון לפני פרסום האתר.</p>
     <p class="fine">עדכון אחרון של ההצהרה: 29.11.2026.</p>
   </template>
+
+  <!-- Accessibility menu: a side panel. Opened from the tab on the side of the screen or with Alt+A. -->
+  <dialog id="a11y-menu" class="a11y-menu" aria-labelledby="a11y-title">
+    <div class="a11y-head">
+      <span class="ms" aria-hidden="true">accessible_forward</span>
+      <h2 id="a11y-title">תפריט נגישות</h2>
+      <button type="button" class="sheet-close" id="a11y-close" aria-label="סגירת תפריט הנגישות"><span class="ms" aria-hidden="true">close</span></button>
+    </div>
+    <div class="a11y-body">
+      <p class="sr-only" id="a11y-menu-status" role="status" aria-live="polite" aria-atomic="true"></p>
+      <div class="a11y-grid">
+      <button type="button" class="a11y-tile" data-a11y-opt="links" aria-pressed="false"><span class="ms" aria-hidden="true">link</span><span class="t">הדגשת קישורים</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="contrast" aria-pressed="false"><span class="ms" aria-hidden="true">contrast</span><span class="t">ניגודיות גבוהה</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="text"><span class="ms" aria-hidden="true">format_size</span><span class="t">גודל טקסט</span> <span class="s">רגיל</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="spacing" aria-pressed="false"><span class="ms" aria-hidden="true">format_line_spacing</span><span class="t">מרווח בין שורות</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="font" aria-pressed="false"><span class="ms" aria-hidden="true">text_fields</span><span class="t">גופן קריא</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="headings" aria-pressed="false"><span class="ms" aria-hidden="true">title</span><span class="t">הדגשת כותרות</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="blackCursor" aria-pressed="false"><span class="ms" aria-hidden="true">arrow_selector_tool</span><span class="t">סמן שחור</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="bigCursor" aria-pressed="false"><span class="ms" aria-hidden="true">ads_click</span><span class="t">סמן גדול</span> <span class="s">כבוי</span></button>
+      <button type="button" class="a11y-tile" data-a11y-opt="motion" aria-pressed="false"><span class="ms" aria-hidden="true">pause</span><span class="t">עצירת אנימציות</span> <span class="s">כבוי</span></button>
+      </div>
+      <button type="button" class="a11y-reset" id="a11y-reset"><span class="ms" aria-hidden="true">restart_alt</span> איפוס הכל</button>
+      <p class="fine">Alt+A פותח וסוגר את התפריט. גודל טקסט: כל לחיצה עוברת לגודל הבא. שינויי הסמן מורגשים רק בשימוש בעכבר. ההגדרות נשמרות בדפדפן הזה.</p>
+      <button type="button" class="linklike" data-sheet="accessibility">הצהרת הנגישות המלאה</button>
+    </div>
+  </dialog>
 
   <!-- Detail window: bottom sheet on phones, centered dialog on larger screens. -->
   <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
