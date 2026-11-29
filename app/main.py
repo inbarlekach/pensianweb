@@ -10,13 +10,14 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Optional
 
-from fastapi import Body, FastAPI
+from fastapi import Body, FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
 from . import orchestrator, rules
 from .agents import get_agent
+from .auth import COOKIE_NAME, SESSION_SECONDS, AuthError, AuthService
 from .agents.interviewer import InterviewState, get_interviewer
 from .calc.fees import monthly_deposit
 from .market import load_current_snapshot
@@ -26,7 +27,65 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 STATIC = Path(__file__).parent / "static"
 
-app = FastAPI(title="Pension fee demo", docs_url=None, redoc_url=None)
+app = FastAPI(title="Pension fee demo", docs_url=None, redoc_url=None, openapi_url=None)
+auth = AuthService()
+
+
+@app.middleware("http")
+async def require_login(request: Request, call_next):
+    """Every API except the login endpoints requires a signed-in user. The check is here,
+    on the server, so a new endpoint is protected by default."""
+    path = request.url.path
+    if path.startswith("/api/") and not path.startswith("/api/auth/"):
+        if not auth.user_for(request.cookies.get(COOKIE_NAME)):
+            return JSONResponse({"detail": "נדרשת התחברות"}, status_code=401)
+    response = await call_next(request)
+    if path == "/" or path.startswith("/static/") or path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store" if path.startswith("/api/") else "no-cache"
+    return response
+
+
+def _signed_in(request: Request, name: str) -> JSONResponse:
+    auth.end_session(request.cookies.get(COOKIE_NAME))
+    response = JSONResponse({"authenticated": True, "username": name})
+    response.set_cookie(COOKIE_NAME, auth.start_session(name), max_age=SESSION_SECONDS, httponly=True,
+                        samesite="strict", secure=request.url.scheme == "https", path="/")
+    return response
+
+
+def _auth_action(request: Request, body: dict, action) -> JSONResponse:
+    username, password = body.get("username"), body.get("password")
+    if not isinstance(username, str) or not isinstance(password, str):
+        return JSONResponse({"error": "יש להזין שם משתמש וסיסמה.", "field": "username"}, status_code=400)
+    try:
+        name = action(username, password)
+    except AuthError as e:
+        return JSONResponse({"error": e.message, "field": e.field}, status_code=e.status)
+    return _signed_in(request, name)
+
+
+@app.post("/api/auth/register")
+def register(request: Request, body: dict = Body(...)):
+    return _auth_action(request, body, auth.register)
+
+
+@app.post("/api/auth/login")
+def login(request: Request, body: dict = Body(...)):
+    return _auth_action(request, body, auth.authenticate)
+
+
+@app.post("/api/auth/logout")
+def logout(request: Request):
+    auth.end_session(request.cookies.get(COOKIE_NAME))
+    response = JSONResponse({"authenticated": False})
+    response.delete_cookie(COOKIE_NAME, path="/")
+    return response
+
+
+@app.get("/api/auth/me")
+def me(request: Request):
+    name = auth.user_for(request.cookies.get(COOKIE_NAME))
+    return {"authenticated": bool(name), "username": name}
 
 
 def _json(p: Path) -> dict:

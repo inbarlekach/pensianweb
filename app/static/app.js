@@ -12,7 +12,7 @@ const fmtCalc = (c) => (c.unit === "ILS" ? ils(c.value) : pct(c.value));
 
 const CERT = { 1: ["ודאות גבוהה", "pill-emerald"], 2: ["ודאות בינונית: כדאי לבדוק", "pill-amber"], 3: ["אין מספיק מידע", "pill-danger"] };
 const RISK = { low: ["סיכון נמוך", "pill-emerald"], high: ["סיכון גבוה יותר", "pill-amber"] };
-const SUB = { entry: "כניסה", profile: "פרופיל", results: "תוצאות וניתוח", survey: "שאלון משוב" };
+const SUB = { auth: "התחברות", entry: "כניסה", profile: "פרופיל", results: "תוצאות וניתוח", survey: "שאלון משוב" };
 // Plain-language definitions. Opened from inline "?" terms and listed in the glossary window.
 const GLOSSARY = {
   deposit_fee: { title: "דמי ניהול מהפקדות",
@@ -54,24 +54,29 @@ const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
 const isBusy = (b) => b.getAttribute("aria-disabled") === "true";
 const setBusy = (b, on) => (on ? b.setAttribute("aria-disabled", "true") : b.removeAttribute("aria-disabled"));
 
-const state = { profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
+const state = { user: null, profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
   chat: { state: null, log: [], quick: [], summary: null } };
 
 // Per-tab persistence only (never sent to the server for storage).
-const STORE_KEY = "pension-demo-v1";
+// Keys include the username, so one account never sees another account's data in this browser.
+const storeKey = () => `pension-demo-v1:${state.user}`;
 function save() {
   try {
-    sessionStorage.setItem(STORE_KEY, JSON.stringify({ profile: state.profile, source: state.source, chat: state.chat }));
+    sessionStorage.setItem(storeKey(), JSON.stringify({ profile: state.profile, source: state.source, chat: state.chat }));
   } catch { /* storage unavailable: the app still works for this page view */ }
 }
 function load() {
-  try { return JSON.parse(sessionStorage.getItem(STORE_KEY) || "null"); } catch { return null; }
+  try { return JSON.parse(sessionStorage.getItem(storeKey()) || "null"); } catch { return null; }
 }
 
 async function getJSON(url, opts) {
   const r = await fetch(url, opts);
   let body = null;
   try { body = await r.json(); } catch { /* handled below */ }
+  if (r.status === 401 && state.user) {   // the session ended (expired or server restarted)
+    try { sessionStorage.setItem("pension-expired", "1"); } catch { /* message is optional */ }
+    location.reload();
+  }
   if (!r.ok && !(body && body.status)) throw new Error(`שגיאת שרת (${r.status})`);
   return body;
 }
@@ -279,17 +284,16 @@ function bindChat() {
 }
 
 // ---------------- avatar (נשמר רק בדפדפן) ----------------
-const AVATAR_KEY = "pension-avatar";
+const avatarKey = () => `pension-avatar:${state.user}`;
 function showAvatar(url) {
   $("#avatar-img").hidden = !url;
   if (url) $("#avatar-img").src = url;
   $("#avatar-remove").hidden = !url;
 }
 function initAvatar() {
-  try { showAvatar(localStorage.getItem(AVATAR_KEY)); } catch { showAvatar(null); }
   $("#avatar-btn").addEventListener("click", () => $("#avatar-file").click());
   $("#avatar-remove").addEventListener("click", () => {
-    try { localStorage.removeItem(AVATAR_KEY); } catch {}
+    try { localStorage.removeItem(avatarKey()); } catch {}
     $("#avatar-file").value = "";
     showAvatar(null);
     $("#avatar-btn").focus();
@@ -308,7 +312,7 @@ function initAvatar() {
       c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, S, S);
       URL.revokeObjectURL(src);
       const url = c.toDataURL("image/jpeg", 0.85);
-      try { localStorage.setItem(AVATAR_KEY, url); } catch {}
+      try { localStorage.setItem(avatarKey(), url); } catch {}
       showAvatar(url);
       announce("התמונה נשמרה בדפדפן");
     };
@@ -778,6 +782,130 @@ function renderSurvey() {
   form.addEventListener("submit", (e) => { e.preventDefault(); $("#survey-msg").textContent = "התשובות לא נשלחו ולא נשמרו. זוהי הדמיה של השאלון בגרסה החיה."; });
 }
 
+// ---------------- 0. login / registration ----------------
+let authMode = "login";
+let appStarted = false;
+
+function setFieldError(field, message) {
+  for (const f of ["username", "password"]) {
+    const on = f === field;
+    const input = $(`#auth-${f}`), out = $(`#${f}-error`);
+    if (on) input.setAttribute("aria-invalid", "true"); else input.removeAttribute("aria-invalid");
+    out.hidden = !on;
+    out.textContent = on ? message : "";
+  }
+}
+
+function authFail(message, field) {
+  setFieldError(field, message);
+  const box = $("#auth-error");
+  box.hidden = false;
+  box.innerHTML = `<span class="ms" aria-hidden="true">error</span><div>${esc(message)}</div>`;
+  $(`#auth-${field || "username"}`).focus();
+}
+
+function setAuthMode(mode) {
+  authMode = mode;
+  const reg = mode === "register";
+  document.querySelectorAll("[data-auth-mode]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.authMode === mode)));
+  $("#auth-title").textContent = reg ? "יצירת משתמש חדש" : "התחברות לאתר";
+  $("#auth-submit").textContent = reg ? "יצירת משתמש וכניסה" : "התחברות";
+  $("#auth-password").setAttribute("autocomplete", reg ? "new-password" : "current-password");
+  $("#auth-error").hidden = true;
+  setFieldError(null);
+  announce(reg ? "טופס יצירת משתמש חדש" : "טופס התחברות");
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  const btn = $("#auth-submit");
+  if (isBusy(btn)) return;
+  const username = $("#auth-username").value.trim();
+  const password = $("#auth-password").value;
+  $("#auth-error").hidden = true;
+  setFieldError(null);
+  if (!username) return authFail("יש להזין שם משתמש.", "username");
+  if (!password) return authFail("יש להזין סיסמה.", "password");
+  setBusy(btn, true);
+  let r, body;
+  try {
+    r = await fetch(`/api/auth/${authMode}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+    body = await r.json();
+  } catch {
+    setBusy(btn, false);
+    return authFail("לא ניתן להתחבר לשרת. אפשר לנסות שוב.", null);
+  }
+  setBusy(btn, false);
+  if (!r.ok) return authFail(body.error || `שגיאת שרת (${r.status})`, body.field || null);
+  $("#auth-password").value = "";
+  startApp(body.username, { focus: true });
+}
+
+function showAuth(message) {
+  $("#bottomnav").hidden = true;
+  $("#btn-logout").hidden = true;
+  showScreen("auth", { focus: false });
+  if (message) {
+    const box = $("#auth-error");
+    box.hidden = false;
+    box.innerHTML = `<span class="ms" aria-hidden="true">info</span><div>${esc(message)}</div>`;
+  }
+}
+
+// Everything that needs a signed-in user starts here, once per page load.
+function startApp(username, { focus = false } = {}) {
+  if (appStarted) return;
+  appStarted = true;
+  state.user = username;
+  $("#bottomnav").hidden = false;
+  $("#btn-logout").hidden = false;
+  $("#btn-logout").setAttribute("aria-label", `התנתקות (מחובר: ${username})`);
+  try { showAvatar(localStorage.getItem(avatarKey())); } catch { showAvatar(null); }
+  go("entry", { focus });
+  getJSON("/api/sources").then((s) => { state.sources = state.sources || s; }).catch(() => {});
+  const saved = load();
+  if (saved?.chat?.state) {
+    state.chat = saved.chat;
+    state.chat.log = state.chat.log.filter((m) => !m.typing);
+    $("#chat-text").disabled = state.chat.state.phase === "done";
+    renderChat();
+  } else {
+    chatSend(null);
+  }
+  if (saved?.profile) applyProfile(saved.profile, saved.source, { silent: true });
+  else renderSurvey();
+}
+
+async function logout() {
+  try { await fetch("/api/auth/logout", { method: "POST" }); } catch { /* still clear this browser */ }
+  try { sessionStorage.removeItem(storeKey()); } catch { /* nothing stored */ }
+  location.reload();   // a reload drops every piece of in-memory state of the signed-out user
+}
+
+function bindAuth() {
+  $("#auth-form").addEventListener("submit", submitAuth);
+  document.querySelectorAll("[data-auth-mode]").forEach((b) => b.addEventListener("click", () => setAuthMode(b.dataset.authMode)));
+  $("#pw-toggle").addEventListener("click", (e) => {
+    const show = $("#auth-password").type === "password";
+    $("#auth-password").type = show ? "text" : "password";
+    e.currentTarget.setAttribute("aria-pressed", String(show));
+  });
+  $("#btn-logout").addEventListener("click", logout);
+}
+
+async function initAuth() {
+  let expired = false;
+  try { expired = sessionStorage.getItem("pension-expired") === "1"; sessionStorage.removeItem("pension-expired"); } catch { /* optional */ }
+  try {
+    const r = await fetch("/api/auth/me");
+    const me = await r.json();
+    if (me.authenticated) return startApp(me.username);
+    showAuth(expired ? "החיבור הסתיים. יש להתחבר שוב." : null);
+  } catch {
+    showAuth("לא ניתן להתחבר לשרת. כדאי לרענן את הדף.");
+  }
+}
+
 // ---------------- wiring ----------------
 function bindDynamic(root) {
   root.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => go(b.dataset.goto)));
@@ -798,17 +926,6 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#btn-analyze").addEventListener("click", analyze);
   initAvatar();
-  go("entry", { focus: false });   // do not move focus on first load
-  getJSON("/api/sources").then((s) => { state.sources = state.sources || s; }).catch(() => {});
-  const saved = load();
-  if (saved?.chat?.state) {
-    state.chat = saved.chat;
-    state.chat.log = state.chat.log.filter((m) => !m.typing);
-    $("#chat-text").disabled = state.chat.state.phase === "done";
-    renderChat();
-  } else {
-    chatSend(null);
-  }
-  if (saved?.profile) applyProfile(saved.profile, saved.source, { silent: true });
-  else renderSurvey();
+  bindAuth();
+  initAuth();
 });

@@ -1,9 +1,9 @@
 # דוח מקרי בדיקה
 
-נוצר אוטומטית: 2026-11-29 10:58. הקובץ נכתב מחדש בכל ריצה של pytest.
+נוצר אוטומטית: 2026-11-29 10:59. הקובץ נכתב מחדש בכל ריצה של pytest.
 
-- **סה"כ מקרים:** 201 · **עברו:** 201 · **נכשלו:** 0
-- **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 60 מקרים קריטיים
+- **סה"כ מקרים:** 233 · **עברו:** 233 · **נכשלו:** 0
+- **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 71 מקרים קריטיים
 - **התראות שווא** (נוצרה הזדמנות במקרה שבו אין לצפות לה): 0 מתוך 4 מקרי ביקורת (0%)
 
 > **מגבלה:** הצלחה במקרי הבדיקה מראה שהמערכת מתנהגת כמצופה במקרים שהוגדרו. אין בה הוכחה לשיעור דיוק בעולם האמיתי.
@@ -25,7 +25,8 @@
 | 10 אין השוואה אמינה | 5 | 5 |
 | 11 ראיון ובניית פרופיל | 24 | 24 |
 | 13 תצוגה ברורה ללא ידע פנסיוני | 12 | 12 |
-| 15 נגישות | 59 | 59 |
+| 14 התחברות והרשאות | 29 | 29 |
+| 15 נגישות | 62 | 62 |
 
 ## פירוט
 
@@ -231,6 +232,40 @@
 | `test_html_has_detail_window_and_term_buttons` | ה-HTML ← יש חלון פירוט (dialog), ומונחי הפרופיל הם כפתורים ולא רמזי עכבר בלבד | ✅ עבר |
 | `test_every_inline_term_has_a_glossary_entry` | כל מונח שמסומן ב-data-term או ב-term() בקוד ← קיים במילון | ✅ עבר |
 
+### 14 התחברות והרשאות
+
+| מקרה | תיאור (קלט ← תוצאה צפויה) | תוצאה בפועל |
+|---|---|---|
+| `test_protected_route_list_is_not_empty` | רשימת הנתיבים המוגנים ← כוללת את נתיבי הנתונים (אחרת הבדיקה הבאה הייתה עוברת בלי לבדוק כלום) | ✅ עבר |
+| `test_every_api_requires_login[GET-/api/profile]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_every_api_requires_login[POST-/api/profile/preview]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_every_api_requires_login[POST-/api/interview]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_every_api_requires_login[GET-/api/assumptions]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_every_api_requires_login[GET-/api/sources]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_every_api_requires_login[POST-/api/analyze]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_register_signs_in_and_opens_api` 🔒 | הרשמה ← מחובר, וה-API נפתח | ✅ עבר |
+| `test_password_is_never_stored_in_clear_text` 🔒 | קובץ המשתמשים ← מלח ו-hash בלבד, בלי הסיסמה | ✅ עבר |
+| `test_session_cookie_flags` | עוגיית ההתחברות ← HttpOnly ו-SameSite=Strict | ✅ עבר |
+| `test_logout_ends_session_on_server` 🔒 | אחרי התנתקות, גם עוגייה שנשמרה בצד ← 401 | ✅ עבר |
+| `test_session_limit_is_longer_than_20_hours` | מגבלת הזמן של החיבור ← מעל 20 שעות (חריג WCAG 2.2.1) | ✅ עבר |
+| `test_session_expires` | אחרי פקיעת הזמן ← 401 | ✅ עבר |
+| `test_forged_cookie_rejected` | עוגייה מומצאת ← 401 | ✅ עבר |
+| `test_wrong_password_and_unknown_user_look_the_same` 🔒 | סיסמה שגויה ומשתמש לא קיים ← אותה הודעה ואותו קוד | ✅ עבר |
+| `test_login_after_logout_is_case_insensitive_on_username` | התחברות עם אותיות גדולות בשם המשתמש ← מצליחה | ✅ עבר |
+| `test_duplicate_username_rejected` | שם משתמש תפוס ← 409 והשדה מסומן | ✅ עבר |
+| `test_invalid_registration_names_the_field[ab-RwSnMGcltxZRgXiA-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[has space-RwSnMGcltxZRgXiA-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[<script>-RwSnMGcltxZRgXiA-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[-RwSnMGcltxZRgXiA-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[tester-1234567-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[tester-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[longname1-longname1-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_hebrew_username_and_spaces_in_password_allowed` | שם משתמש בעברית וסיסמה עם רווחים ← מותר | ✅ עבר |
+| `test_non_string_credentials_rejected` | ערכים שאינם טקסט ← 400 ולא קריסה | ✅ עבר |
+| `test_lock_after_repeated_failures_and_release` 🔒 | 5 ניסיונות כושלים ← נעילה זמנית גם עם סיסמה נכונה; אחרי ההמתנה ← מצליח | ✅ עבר |
+| `test_corrupt_users_file_fails_loudly` | קובץ משתמשים פגום ← שגיאה, ולא 'אין משתמשים' | ✅ עבר |
+| `test_users_file_is_not_committed` | data/users.json ← ב-.gitignore | ✅ עבר |
+
 ### 15 נגישות
 
 | מקרה | תיאור (קלט ← תוצאה צפויה) | תוצאה בפועל |
@@ -248,6 +283,9 @@
 | `test_no_positive_tabindex` | אין tabindex חיובי (שובר את סדר המקלדת) | ✅ עבר |
 | `test_clickable_things_are_real_controls` | אין onclick על div/span; לחיצה רק על כפתורים וקישורים | ✅ עבר |
 | `test_dialog_is_labelled` | חלון הפירוט ← aria-labelledby שמצביע על כותרת קיימת | ✅ עבר |
+| `test_login_fields_support_password_managers` | שדות התחברות ← autocomplete, בלי חסימת הדבקה ובלי CAPTCHA | ✅ עבר |
+| `test_login_errors_are_announced_and_linked` | שגיאות התחברות ← role=alert, aria-describedby, וסימון aria-invalid | ✅ עבר |
+| `test_login_form_never_puts_password_in_url` | טופס ההתחברות ← method=post | ✅ עבר |
 | `test_accessibility_statement_exists_and_is_reachable` | הצהרת נגישות ← קיימת, מקושרת מתחתית כל מסך, ומציינת תקן ומגבלות | ✅ עבר |
 | `test_reduced_motion_and_focus_styles_exist` | CSS ← מכבד הפחתת תנועה ומגדיר סימון מיקוד | ✅ עבר |
 | `test_text_contrast[ink-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |

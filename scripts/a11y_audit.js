@@ -1,6 +1,6 @@
 /* Browser accessibility audit (axe-core) over every screen and window, in both themes.
    Run on the LOCAL dev server only: paste into the browser console (or the preview's JS
-   tool).
+   tool). It registers a throwaway account with a random password if signed out.
    Returns {violations, checked}. An empty "violations" object is required before merging.
    It finds only part of the WCAG problems: also do the keyboard check in CLAUDE.md. */
 (async () => {
@@ -24,6 +24,20 @@
     }
   }
   const themes = ["light", "dark"];
+  if (!state.user) {
+    for (const t of themes) {
+      applyTheme(t, { persist: false });
+      await run(`${t}:auth-login`);
+      setAuthMode("register"); await run(`${t}:auth-register`);
+      authFail("בדיקת הודעת שגיאה", "password"); await run(`${t}:auth-error`);
+      setAuthMode("login");
+    }
+    setAuthMode("register");
+    document.querySelector("#auth-username").value = "a11y_" + Date.now().toString(36);
+    document.querySelector("#auth-password").value = crypto.randomUUID();
+    document.querySelector("#auth-form").requestSubmit();
+    await sleep(2500);
+  }
   for (const t of themes) {
     applyTheme(t, { persist: false });
     go("entry"); await run(`${t}:entry`);
