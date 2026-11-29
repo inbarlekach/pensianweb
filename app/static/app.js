@@ -48,7 +48,8 @@ function announce(text) {
   el.textContent = "";
   setTimeout(() => { el.textContent = text; }, 60);
 }
-const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+// true when the device asks for less motion, or the visitor paused animations in the accessibility menu
+const reducedMotion = () => document.documentElement.dataset.motion === "off" || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
 // "aria-disabled" instead of "disabled" while working, so keyboard focus is not lost.
 const isBusy = (b) => b.getAttribute("aria-disabled") === "true";
@@ -667,6 +668,12 @@ function renderScenario(name) {
     ${chartTable(it, state.result.scenarios.start_age)}`;
   drawChart(name);
 }
+
+// used by the accessibility menu after a contrast or motion change
+window.redrawOpenChart = () => {
+  const on = document.querySelector("#sheet-body .seg .on");
+  if (state.chart && on) drawChart(on.dataset.sc);
+};
 
 function chartTable(it, startAge) {
   const last = it.current_yearly.length - 1;

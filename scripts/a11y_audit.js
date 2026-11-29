@@ -50,6 +50,19 @@
       document.querySelector("#sheet").close();
     }
     go("survey"); await run(`${t}:survey`);
+    document.querySelector("#a11y-open").click(); await run(`${t}:a11y-menu`);
+    document.querySelector("#a11y-menu").close();
   }
+  // accessibility-menu preferences: high contrast on every screen and the main windows, then restore
+  const saved = localStorage.getItem("pension-a11y");
+  const opt = (k) => document.querySelector(`[data-a11y-opt="${k}"]`).click();
+  document.querySelector("#a11y-reset").click();
+  for (const k of ["contrast", "links", "headings"]) opt(k);
+  for (const s of ["entry", "profile", "results", "survey"]) { go(s); await run(`high-contrast:${s}`); }
+  go("results");
+  for (const k of ["paying", "market", "future", "steps", "facts", "sources", "accessibility"]) { SHEETS[k](); await run(`high-contrast:window-${k}`); document.querySelector("#sheet").close(); }
+  document.querySelector("#a11y-open").click(); await run("high-contrast:a11y-menu"); document.querySelector("#a11y-menu").close();
+  document.querySelector("#a11y-reset").click();
+  if (saved) localStorage.setItem("pension-a11y", saved);
   return { violations: found, checked: checked.length };
 })()

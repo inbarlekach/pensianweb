@@ -12,6 +12,7 @@ import pytest
 A11Y = pytest.mark.cat("15 נגישות")
 STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
+MENU_JS = (STATIC / "a11y-menu.js").read_text(encoding="utf-8")
 JS = (STATIC / "app.js").read_text(encoding="utf-8")
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
@@ -137,7 +138,7 @@ def test_images_have_alt():
 @A11Y
 def test_icons_are_hidden_from_screen_readers():
     """כל סמל (Material Symbols), ב-HTML וב-JS ← aria-hidden"""
-    for source in (HTML, JS):
+    for source in (HTML, JS, MENU_JS):
         for tag in re.findall(r"<span[^>]*class=\"(?:[^\"]* )?ms(?: [^\"]*)?\"[^>]*>", source):
             assert 'aria-hidden="true"' in tag, tag
 
@@ -239,19 +240,82 @@ TEXT_PAIRS = [(fg, bg) for fg, bgs in {
 UI_PAIRS = [("focus", "surface"), ("focus", "canvas"), ("focus", "tile"), ("control-line", "surface")]
 
 
+HIGH = {**DARK, **_tokens(':root[data-contrast="high"][data-theme]')}
+THEMES = {"light": LIGHT, "dark": DARK, "high": HIGH}
+
+
 @A11Y
-@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("theme", ["light", "dark", "high"])
 @pytest.mark.parametrize("fg,bg", TEXT_PAIRS)
 def test_text_contrast(theme, fg, bg):
-    """צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה"""
-    t = LIGHT if theme == "light" else DARK
+    """צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה"""
+    t = THEMES[theme]
     assert contrast(t[fg], t[bg]) >= 4.5, f"{fg} on {bg}: {contrast(t[fg], t[bg]):.2f}"
 
 
 @A11Y
-@pytest.mark.parametrize("theme", ["light", "dark"])
+@pytest.mark.parametrize("theme", ["light", "dark", "high"])
 @pytest.mark.parametrize("fg,bg", UI_PAIRS)
 def test_focus_and_field_border_contrast(theme, fg, bg):
     """סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות"""
-    t = LIGHT if theme == "light" else DARK
+    t = THEMES[theme]
     assert contrast(t[fg], t[bg]) >= 3.0, f"{fg} on {bg}: {contrast(t[fg], t[bg]):.2f}"
+
+
+# ---------------- accessibility menu ----------------
+OPTIONS = ["links", "contrast", "text", "spacing", "font", "headings", "blackCursor", "bigCursor", "motion"]
+MENU_BUTTONS = [n for n in NODES if n.tag == "button" and "data-a11y-opt" in n.attrs]
+
+
+@A11Y
+def test_menu_has_every_option_once():
+    """תפריט הנגישות ← כל תשע האפשרויות, כל אחת פעם אחת"""
+    assert [n.attrs["data-a11y-opt"] for n in MENU_BUTTONS] == OPTIONS
+    for key in OPTIONS:
+        assert key in MENU_JS, key
+
+
+@A11Y
+def test_menu_toggles_expose_state_in_words_and_aria():
+    """כל מתג בתפריט ← aria-pressed ומלל מצב, ולא רק צבע"""
+    for n in MENU_BUTTONS:
+        assert any(isinstance(c, Node) and c.attrs.get("class") == "s" and c.visible_name() for c in n.children)
+        assert ("aria-pressed" in n.attrs) == (n.attrs["data-a11y-opt"] != "text")
+
+
+@A11Y
+def test_menu_is_reachable_from_header_and_keyboard():
+    """תפריט ← כפתור בכותרת, Alt+A (לפי מקש פיזי, עובד גם במקלדת עברית), ו-AltGr לא מפעיל"""
+    opener = next(n for n in NODES if n.attrs.get("id") == "a11y-open")
+    assert opener.attrs["aria-keyshortcuts"] == "Alt+A" and opener.attrs["aria-label"]
+    assert 'e.code !== "KeyA"' in MENU_JS and "e.ctrlKey" in MENU_JS
+
+
+@A11Y
+def test_menu_has_reset_statement_link_and_own_announcer():
+    """תפריט ← איפוס, קישור להצהרה, והכרזה לקורא מסך בתוך החלון"""
+    menu = next(n for n in NODES if n.attrs.get("id") == "a11y-menu")
+    inside = list(menu.walk())
+    assert any(n.attrs.get("id") == "a11y-reset" for n in inside)
+    assert any(n.attrs.get("data-sheet") == "accessibility" for n in inside)
+    assert any(n.attrs.get("role") == "status" for n in inside)
+
+
+@A11Y
+def test_menu_preferences_apply_before_first_paint():
+    """הקובץ של התפריט ← נטען ב-head בלי defer, כדי שההעדפות יחולו לפני הציור הראשון"""
+    tag = re.search(r"<script[^>]*a11y-menu\.js[^>]*>", HTML).group(0)
+    assert "defer" not in tag and HTML.index(tag) < HTML.index("</head>")
+
+
+@A11Y
+def test_paused_animations_also_stop_scripted_motion():
+    """'עצירת אנימציות' ← משפיעה גם על הגרף ועל גלילה חלקה בקוד"""
+    assert 'dataset.motion === "off"' in JS
+
+
+@A11Y
+def test_menu_is_described_in_the_statement():
+    """הצהרת הנגישות ← מתארת את התפריט ואיך פותחים אותו"""
+    statement = HTML[HTML.index('<template id="a11y-statement">'):HTML.index("</template>")]
+    assert "תפריט נגישות" in statement and "Alt" in statement
