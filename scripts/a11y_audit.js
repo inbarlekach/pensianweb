@@ -50,6 +50,8 @@
       document.querySelector("#sheet").close();
     }
     go("survey"); await run(`${t}:survey`);
+    document.querySelector("#a11y-open").click(); await run(`${t}:a11y-menu`);
+    document.querySelector("#a11y-menu").close();
   }
   return { violations: found, checked: checked.length };
 })()

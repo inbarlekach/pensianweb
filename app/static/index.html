@@ -11,6 +11,11 @@
       try { t = localStorage.getItem("pension-theme"); } catch (e) {}
       if (t !== "dark" && t !== "light") t = window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
       document.documentElement.dataset.theme = t;
+      /* Saved accessibility-menu choices, also before first paint. */
+      try {
+        var a = JSON.parse(localStorage.getItem("pension-a11y") || "{}");
+        for (var k in a) if (a[k]) document.documentElement.setAttribute("data-a11y-" + k, String(Number(a[k]) || 1));
+      } catch (e) {}
     })();
   </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -277,6 +282,7 @@
       <li>לגרף יש תיאור במילים וטבלת נתונים.</li>
       <li>התאמה למסך צר ולהגדלת טקסט, והפחתת תנועה למי שביקש זאת במכשיר.</li>
       <li>התחברות בלי חידות או CAPTCHA, עם אפשרות להדביק סיסמה ולהציג אותה.</li>
+      <li>תפריט נגישות: הדגשת קישורים וכותרות, ניגודיות גבוהה, גודל טקסט, מרווח שורות, גופן קריא, סמן שחור או גדול ועצירת אנימציות.</li>
     </ul>
     <h3>איך משתמשים באתר בצורה נגישה</h3>
     <ul class="mini-list">
@@ -286,6 +292,7 @@
       <li><b>שאלון:</b> בתוך שאלה עם בחירה אחת עוברים בין התשובות עם מקשי החצים.</li>
       <li><b>הגדלה:</b> Ctrl יחד עם + מגדיל, ו-Ctrl יחד עם − מקטין (במחשב Mac משתמשים ב-Command).</li>
       <li><b>מצב כהה או בהיר:</b> הכפתור בראש הדף.</li>
+      <li><b>תפריט נגישות:</b> הכפתור עם סמל כיסא הגלגלים, באמצע הצד השמאלי של המסך. נפתח חלון צד. הבחירות נשמרות בדפדפן הזה, ו"איפוס הגדרות הנגישות" מבטל אותן. שינוי הסמן משפיע רק כשמשתמשים בעכבר.</li>
       <li><b>מילים קשות:</b> לחיצה על מושג שמסומן בסימן שאלה פותחת הסבר בשפה פשוטה.</li>
       <li><b>כניסה:</b> אפשר להדביק את הסיסמה, להשתמש במנהל סיסמאות, וללחוץ על "הצגת הסיסמה". החיבור נשאר פעיל 24 שעות, ואחר כך צריך להתחבר שוב.</li>
       <li><b>גרף:</b> מתחתיו אפשר לפתוח את "הנתונים של הגרף כטבלה".</li>
@@ -327,6 +334,33 @@
     </div>
     <!-- focusable so keyboard users can scroll long windows that contain only text -->
     <div class="sheet-body" id="sheet-body" tabindex="0" role="region" aria-labelledby="sheet-title"></div>
+  </dialog>
+
+  <!-- Accessibility menu: available on every screen, including before sign-in. -->
+  <button type="button" class="a11y-open" id="a11y-open" aria-haspopup="dialog" aria-label="תפריט נגישות" title="תפריט נגישות">
+    <span class="ms" aria-hidden="true">accessible_forward</span>
+  </button>
+  <dialog id="a11y-menu" class="a11y-menu" aria-labelledby="a11y-menu-title">
+    <div class="a11y-head">
+      <span class="ms a11y-mark" aria-hidden="true">accessible_forward</span>
+      <h2 id="a11y-menu-title">תפריט נגישות</h2>
+      <button type="button" class="a11y-close" id="a11y-close" aria-label="סגירת תפריט הנגישות"><span class="ms" aria-hidden="true">close</span></button>
+    </div>
+    <div class="a11y-body">
+      <div class="a11y-grid">
+        <button type="button" data-a11y="links" aria-pressed="false"><span class="ms" aria-hidden="true">link</span><span>הדגש קישורים</span></button>
+        <button type="button" data-a11y="contrast" aria-pressed="false"><span class="ms" aria-hidden="true">contrast</span><span>ניגודיות</span></button>
+        <button type="button" data-a11y="text"><span class="ms" aria-hidden="true">title</span><span>גודל טקסט</span><span class="a11y-level" id="a11y-text-level">100%</span></button>
+        <button type="button" data-a11y="spacing" aria-pressed="false"><span class="ms" aria-hidden="true">menu</span><span>מרווח שורות</span></button>
+        <button type="button" data-a11y="font" aria-pressed="false"><span class="ms" aria-hidden="true">match_case</span><span>גופן קריא</span></button>
+        <button type="button" data-a11y="headings" aria-pressed="false"><span class="ms" aria-hidden="true">format_h1</span><span>הדגש כותרות</span></button>
+        <button type="button" data-a11y="blackcursor" aria-pressed="false"><span class="ms" aria-hidden="true">near_me</span><span>סמן שחור</span></button>
+        <button type="button" data-a11y="bigcursor" aria-pressed="false"><span class="ms" aria-hidden="true">ads_click</span><span>סמן גדול</span></button>
+        <button type="button" data-a11y="motion" aria-pressed="false"><span class="ms" aria-hidden="true">pause</span><span>עצור אנימציות</span></button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-block" id="a11y-reset"><span class="ms" aria-hidden="true">restart_alt</span> איפוס הגדרות הנגישות</button>
+      <p class="sr-only" id="a11y-menu-status" role="status"></p>
+    </div>
   </dialog>
 
   <nav class="bottomnav" id="bottomnav" aria-label="ניווט ראשי" hidden>
