@@ -162,6 +162,33 @@ def test_dialog_is_labelled():
 
 
 @A11Y
+def test_login_fields_support_password_managers():
+    """שדות התחברות ← autocomplete, בלי חסימת הדבקה ובלי CAPTCHA"""
+    inputs = {n.attrs.get("id"): n.attrs for n in by_tag("input")}
+    assert inputs["auth-username"]["autocomplete"] == "username"
+    assert inputs["auth-password"]["autocomplete"] == "current-password"
+    assert "new-password" in JS
+    assert "onpaste" not in HTML and '"paste"' not in JS
+    assert not re.search(r"recaptcha|hcaptcha|turnstile|g-recaptcha", (HTML + JS).lower())
+
+
+@A11Y
+def test_login_errors_are_announced_and_linked():
+    """שגיאות התחברות ← role=alert, aria-describedby, וסימון aria-invalid"""
+    assert 'id="auth-error" role="alert"' in HTML
+    assert 'aria-describedby="username-hint username-error"' in HTML
+    assert 'aria-describedby="password-hint password-error"' in HTML
+    assert "aria-invalid" in JS
+
+
+@A11Y
+def test_login_form_never_puts_password_in_url():
+    """טופס ההתחברות ← method=post"""
+    form = next(n for n in by_tag("form") if n.attrs.get("id") == "auth-form")
+    assert form.attrs.get("method") == "post"
+
+
+@A11Y
 def test_accessibility_statement_exists_and_is_reachable():
     """הצהרת נגישות ← קיימת, מקושרת מתחתית כל מסך, ומציינת תקן ומגבלות"""
     assert 'data-sheet="accessibility"' in HTML and "accessibility()" in JS

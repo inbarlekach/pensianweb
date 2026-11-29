@@ -35,6 +35,7 @@
       </div>
       <div class="appbar-end">
         <span class="pill pill-proto">אבטיפוס לימודי</span>
+        <button type="button" class="logout" id="btn-logout" hidden><span class="ms" aria-hidden="true">logout</span> <span>התנתקות</span></button>
         <button type="button" class="theme-toggle" id="theme-toggle" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
           <span class="ms" aria-hidden="true">dark_mode</span>
         </button>
@@ -43,8 +44,42 @@
   </header>
 
   <main class="shell" id="main" tabindex="-1">
+    <!-- ================= 0. התחברות / הרשמה ================= -->
+    <section id="screen-auth" class="screen" hidden>
+      <div class="card auth-card">
+        <h1 id="auth-title" tabindex="-1">התחברות לאתר</h1>
+        <p class="sub" id="auth-intro">כדי להשתמש באתר צריך שם משתמש וסיסמה. אין לך עדיין? בוחרים "משתמש חדש".</p>
+        <div class="alert alert-warn"><span class="ms" aria-hidden="true">warning</span><div>זהו אבטיפוס לימודי. אין להשתמש בשם האמיתי או בסיסמה שמשמשת באתר אחר. אין כרגע אפשרות לשחזר סיסמה.</div></div>
+        <div class="auth-switch" role="group" aria-label="בחירה בין התחברות להרשמה">
+          <button type="button" data-auth-mode="login" aria-pressed="true">התחברות</button>
+          <button type="button" data-auth-mode="register" aria-pressed="false">משתמש חדש</button>
+        </div>
+        <div class="alert alert-error" id="auth-error" role="alert" hidden></div>
+        <!-- method="post" keeps the password out of the address bar even if scripts fail -->
+        <form id="auth-form" method="post" action="/" novalidate>
+          <div class="field">
+            <label for="auth-username">שם משתמש</label>
+            <p class="hint" id="username-hint">3 עד 30 תווים: אותיות, ספרות, נקודה, מקף או קו תחתון, בלי רווחים.</p>
+            <input id="auth-username" name="username" type="text" dir="auto" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="30" required aria-describedby="username-hint username-error">
+            <p class="field-error" id="username-error" hidden></p>
+          </div>
+          <div class="field">
+            <label for="auth-password">סיסמה</label>
+            <p class="hint" id="password-hint">לפחות 8 תווים. אפשר להדביק ואפשר להשתמש במנהל סיסמאות.</p>
+            <div class="pw-row">
+              <input id="auth-password" name="password" type="password" dir="ltr" autocomplete="current-password" maxlength="128" required aria-describedby="password-hint password-error">
+              <button type="button" class="btn btn-ghost" id="pw-toggle" aria-pressed="false" aria-controls="auth-password">הצגת הסיסמה</button>
+            </div>
+            <p class="field-error" id="password-error" hidden></p>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="auth-submit">התחברות</button>
+        </form>
+        <noscript><p class="alert alert-error">האתר דורש JavaScript.</p></noscript>
+      </div>
+    </section>
+
     <!-- ================= 1. כניסה ================= -->
-    <section id="screen-entry" class="screen">
+    <section id="screen-entry" class="screen" hidden>
       <div class="hero">
         <span class="pill pill-sky"><span class="ms sm" aria-hidden="true">school</span> פרויקט אוניברסיטאי</span>
         <h1>האם אתה משלם יותר מדי דמי ניהול בפנסיה?</h1>
@@ -241,6 +276,7 @@
       <li>ניגודיות צבעים במצב בהיר ובמצב כהה.</li>
       <li>לגרף יש תיאור במילים וטבלת נתונים.</li>
       <li>התאמה למסך צר ולהגדלת טקסט, והפחתת תנועה למי שביקש זאת במכשיר.</li>
+      <li>התחברות בלי חידות או CAPTCHA, עם אפשרות להדביק סיסמה ולהציג אותה.</li>
     </ul>
     <h3>איך משתמשים באתר בצורה נגישה</h3>
     <ul class="mini-list">
@@ -251,6 +287,7 @@
       <li><b>הגדלה:</b> Ctrl יחד עם + מגדיל, ו-Ctrl יחד עם − מקטין (במחשב Mac משתמשים ב-Command).</li>
       <li><b>מצב כהה או בהיר:</b> הכפתור בראש הדף.</li>
       <li><b>מילים קשות:</b> לחיצה על מושג שמסומן בסימן שאלה פותחת הסבר בשפה פשוטה.</li>
+      <li><b>כניסה:</b> אפשר להדביק את הסיסמה, להשתמש במנהל סיסמאות, וללחוץ על "הצגת הסיסמה". החיבור נשאר פעיל 24 שעות, ואחר כך צריך להתחבר שוב.</li>
       <li><b>גרף:</b> מתחתיו אפשר לפתוח את "הנתונים של הגרף כטבלה".</li>
     </ul>
     <h3>מה לא הונגש, ואיך מקבלים את המידע בדרך אחרת</h3>
@@ -292,7 +329,7 @@
     <div class="sheet-body" id="sheet-body" tabindex="0" role="region" aria-labelledby="sheet-title"></div>
   </dialog>
 
-  <nav class="bottomnav" id="bottomnav" aria-label="ניווט ראשי">
+  <nav class="bottomnav" id="bottomnav" aria-label="ניווט ראשי" hidden>
     <button data-goto="entry" class="on"><span class="ms" aria-hidden="true">login</span><span>כניסה</span></button>
     <button data-goto="profile" disabled><span class="ms" aria-hidden="true">account_circle</span><span>פרופיל</span></button>
     <button data-goto="results" disabled><span class="ms" aria-hidden="true">analytics</span><span>תוצאות וניתוח</span></button>
