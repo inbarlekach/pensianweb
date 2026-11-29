@@ -1,0 +1,41 @@
+/* Browser accessibility audit (axe-core) over every screen and window, in both themes.
+   Run on the LOCAL dev server only: paste into the browser console (or the preview's JS
+   tool).
+   Returns {violations, checked}. An empty "violations" object is required before merging.
+   It finds only part of the WCAG problems: also do the keyboard check in CLAUDE.md. */
+(async () => {
+  if (!["localhost", "127.0.0.1"].includes(location.hostname)) throw new Error("local dev server only");
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  if (!window.axe) {
+    await new Promise((res, rej) => {
+      const s = document.createElement("script");
+      s.src = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js";
+      s.onload = res; s.onerror = rej; document.head.appendChild(s);
+    });
+  }
+  const found = {}, checked = [];
+  async function run(label) {
+    await sleep(500);
+    const r = await axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] } });
+    checked.push(label);
+    for (const v of r.violations) {
+      found[v.id] ??= { impact: v.impact, help: v.help, where: [] };
+      for (const n of v.nodes.slice(0, 3)) found[v.id].where.push(`${label} ${n.target.join(" ")}`);
+    }
+  }
+  const themes = ["light", "dark"];
+  for (const t of themes) {
+    applyTheme(t, { persist: false });
+    go("entry"); await run(`${t}:entry`);
+    if (!state.unlocked.has("profile")) { document.querySelector("#btn-connect").click(); await sleep(2800); }
+    go("profile"); await run(`${t}:profile`);
+    if (!state.result) { document.querySelector("#btn-analyze").click(); await sleep(4500); }
+    go("results"); await run(`${t}:results`);
+    for (const k of ["paying", "market", "future", "steps", "facts", "sources", "glossary", "accessibility"]) {
+      SHEETS[k](); await sleep(500); await run(`${t}:window-${k}`);
+      document.querySelector("#sheet").close();
+    }
+    go("survey"); await run(`${t}:survey`);
+  }
+  return { violations: found, checked: checked.length };
+})()

@@ -42,6 +42,18 @@ const GLOSSARY = {
 };
 const SURVEY_DEFAULTS = { q1: "new", q2: "4", q3: "yes", q3a: ["fund", "advisor"], q4: "4", q5: "רציתי לדעת מה הקרן הנוכחית שלי מציעה בפועל, ולא רק מה הממוצע." };
 
+// Screen-reader announcements for changes that do not move focus.
+function announce(text) {
+  const el = $("#announcer");
+  el.textContent = "";
+  setTimeout(() => { el.textContent = text; }, 60);
+}
+const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+const scrollBehavior = () => (reducedMotion() ? "auto" : "smooth");
+// "aria-disabled" instead of "disabled" while working, so keyboard focus is not lost.
+const isBusy = (b) => b.getAttribute("aria-disabled") === "true";
+const setBusy = (b, on) => (on ? b.setAttribute("aria-disabled", "true") : b.removeAttribute("aria-disabled"));
+
 const state = { profile: null, source: null, sources: null, result: null, chart: null, unlocked: new Set(["entry"]),
   chat: { state: null, log: [], quick: [], summary: null } };
 
@@ -73,23 +85,32 @@ function applyTheme(t, { persist = true } = {}) {
   const btn = $("#theme-toggle");
   if (btn) {
     const dark = t === "dark";
-    btn.setAttribute("aria-pressed", String(dark));
     const label = dark ? "מעבר למצב בהיר" : "מעבר למצב כהה";
     btn.setAttribute("aria-label", label);
     btn.title = label;
     btn.querySelector(".ms").textContent = dark ? "light_mode" : "dark_mode";
   }
-  const on = document.querySelector("#scen-card .seg .on");
+  const on = document.querySelector("#sheet-body .seg .on");
   if (state.chart && on) drawChart(on.dataset.sc);   // chart colours are read from the theme tokens
 }
 
 // ---------------- navigation ----------------
-function go(name) {
-  if (!state.unlocked.has(name)) return;
+function showScreen(name, { focus = true } = {}) {
   document.querySelectorAll(".screen").forEach((s) => (s.hidden = s.id !== `screen-${name}`));
-  document.querySelectorAll(".bottomnav button").forEach((b) => b.classList.toggle("on", b.dataset.goto === name));
+  document.querySelectorAll(".bottomnav button").forEach((b) => {
+    const on = b.dataset.goto === name;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   $("#appbar-sub").textContent = SUB[name];
+  document.title = `${SUB[name]} – בודק דמי ניהול`;
   window.scrollTo({ top: 0 });
+  const h = document.querySelector(`#screen-${name} h1`);
+  if (focus && h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); }
+}
+function go(name, opts) {
+  if (!state.unlocked.has(name)) return;
+  showScreen(name, opts);
 }
 function unlock(name) {
   state.unlocked.add(name);
@@ -129,7 +150,10 @@ async function applyProfile(raw, source, { silent = false } = {}) {
     ? "נטען פרופיל ההדגמה של עידו. הנתונים לא נשלפו ממאגר ממשלתי או מקרן פנסיה."
     : `נוצר פרופיל מהשיחה (${p.name}). הנתונים לא אומתו מול מקור כלשהו.`;
   save();
-  if (!silent) $("#entry-next").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (!silent) {
+    $("#entry-next").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+    announce(`הפרופיל מוכן. ${$("#entry-next-text").textContent}`);
+  }
 }
 
 // ---------------- 1. entry ----------------
@@ -145,16 +169,19 @@ function setStatus(key, done, text, pillText, pillCls) {
 
 async function connect() {
   const btn = $("#btn-connect");
-  btn.disabled = true;
+  if (isBusy(btn)) return;
+  setBusy(btn, true);
+  announce("טוען נתוני הדגמה");
   btn.innerHTML = '<span class="ms" aria-hidden="true">progress_activity</span> טוען…';
   const t0 = Date.now();
   let demo;
   try {
     [demo, state.sources] = await Promise.all([getJSON("/api/profile"), getJSON("/api/sources")]);
   } catch (e) {
-    btn.disabled = false;
+    setBusy(btn, false);
     btn.innerHTML = '<span class="ms" aria-hidden="true">sync</span> נסה שוב';
     setStatus("profile", false, null, "נכשל", "pill-danger");
+    announce("טעינת נתוני ההדגמה נכשלה. אפשר לנסות שוב.");
     return;
   }
   await sleep(Math.max(0, 1100 - (Date.now() - t0)));
@@ -170,7 +197,7 @@ async function connect() {
   } else {
     setStatus("market", false, "נתוני שוק: לא נמצא מאגר מקומי", "חסר", "pill-danger");
   }
-  btn.disabled = false;
+  setBusy(btn, false);
   btn.innerHTML = '<span class="ms" aria-hidden="true">check</span> נטען – לטעינה מחדש לחץ שוב';
   await applyProfile(demo, "demo");
 }
@@ -180,10 +207,10 @@ function renderChat() {
   const log = $("#chat-log");
   log.innerHTML = state.chat.log.map((m) => {
     if (m.who === "summary") {
-      const rows = m.rows.map((r) => `<div class="row"><span class="k">${esc(r.label)}</span><span class="v${r.missing ? " miss" : ""}">${esc(r.value)}</span>${m.final ? "" : `<button type="button" data-edit="${esc(r.label)}">תיקון</button>`}</div>`).join("");
+      const rows = m.rows.map((r) => `<div class="row"><span class="k">${esc(r.label)}</span><span class="v${r.missing ? " miss" : ""}">${esc(r.value)}</span>${m.final ? "" : `<button type="button" data-edit="${esc(r.label)}" aria-label="תיקון: ${esc(r.label)}">תיקון</button>`}</div>`).join("");
       return `<div class="summary" role="group" aria-label="סיכום הפרופיל">${rows}</div>`;
     }
-    return `<div class="msg ${m.who}${m.err ? " err" : ""}">${esc(m.text)}</div>`;
+    return `<div class="msg ${m.who}${m.err ? " err" : ""}"><span class="sr-only">${m.who === "user" ? "התשובה שלך: " : "המערכת: "}</span>${esc(m.text)}</div>`;
   }).join("");
   $("#chat-quick").innerHTML = state.chat.quick.map((q) =>
     `<button type="button" class="chip${q === "אישור ויצירת פרופיל" ? " primary" : ""}" data-q="${esc(q)}">${esc(q)}</button>`).join("")
@@ -196,7 +223,7 @@ async function chatSend(text) {
   state.chat.quick = [];
   state.chat.log.push({ who: "bot", text: "…", typing: true });
   renderChat();
-  $("#chat-text").disabled = true;
+  $("#chat-text").readOnly = true;      // read-only keeps focus; disabled would drop it
   let turn;
   try {
     turn = await getJSON("/api/interview", { method: "POST", headers: { "Content-Type": "application/json" },
@@ -204,8 +231,9 @@ async function chatSend(text) {
   } catch (e) {
     state.chat.log.pop();
     state.chat.log.push({ who: "bot", text: `השיחה נכשלה: ${e.message}. אפשר לנסות שוב.`, err: true });
-    $("#chat-text").disabled = false;
+    $("#chat-text").readOnly = false;
     renderChat();
+    announce(`השיחה נכשלה: ${e.message}. אפשר לנסות שוב.`);
     return;
   }
   state.chat.log.pop();
@@ -217,26 +245,31 @@ async function chatSend(text) {
   state.chat.log = state.chat.log.filter((m) => m.who !== "summary");
   if (turn.summary) state.chat.log.push({ who: "summary", rows: turn.summary, final: !!turn.profile });
   state.chat.quick = turn.quick_replies || [];
+  $("#chat-text").readOnly = false;
   $("#chat-text").disabled = turn.state.phase === "done";
   $("#chat-text").placeholder = turn.state.phase === "done" ? "הפרופיל נוצר" : "כתוב/י תשובה…";
   renderChat();
   save();
+  if (text) {   // not on first load: never move focus or speak before the user did anything
+    const summary = turn.summary ? " סיכום הפרופיל מוצג בשיחה." : "";
+    announce(turn.messages.join(" ") + summary);
+  }
   if (turn.profile) await applyProfile(turn.profile, "chat");
-  else $("#chat-text").focus({ preventScroll: true });
+  else if (text) $("#chat-text").focus({ preventScroll: true });
 }
 
 function bindChat() {
   $("#chat-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const t = $("#chat-text").value.trim();
-    if (!t || $("#chat-text").disabled) return;
+    if (!t || $("#chat-text").disabled || $("#chat-text").readOnly) return;
     $("#chat-text").value = "";
     chatSend(t);
   });
   $("#chat-quick").addEventListener("click", (e) => {
     const b = e.target.closest("button");
     if (!b) return;
-    if (b.dataset.demo) { $("#btn-connect").scrollIntoView({ behavior: "smooth", block: "center" }); connect(); return; }
+    if (b.dataset.demo) { $("#btn-connect").scrollIntoView({ behavior: scrollBehavior(), block: "center" }); $("#btn-connect").focus({ preventScroll: true }); connect(); return; }
     chatSend(b.dataset.q);
   });
   $("#chat-log").addEventListener("click", (e) => {
@@ -259,6 +292,8 @@ function initAvatar() {
     try { localStorage.removeItem(AVATAR_KEY); } catch {}
     $("#avatar-file").value = "";
     showAvatar(null);
+    $("#avatar-btn").focus();
+    announce("התמונה הוסרה");
   });
   $("#avatar-file").addEventListener("change", (e) => {
     const f = e.target.files[0];
@@ -275,6 +310,7 @@ function initAvatar() {
       const url = c.toDataURL("image/jpeg", 0.85);
       try { localStorage.setItem(AVATAR_KEY, url); } catch {}
       showAvatar(url);
+      announce("התמונה נשמרה בדפדפן");
     };
     img.onerror = () => { URL.revokeObjectURL(src); alert("לא ניתן לקרוא את התמונה."); };
     img.src = src;
@@ -318,7 +354,9 @@ async function analyze() {
   const btn = $("#btn-analyze");
   const list = $("#steps");
   const err = $("#analyze-error");
-  btn.disabled = true;
+  if (isBusy(btn)) return;
+  setBusy(btn, true);
+  announce("הניתוח התחיל");
   err.hidden = true;
   $("#btn-to-results").hidden = true;
   list.innerHTML = '<li class="running"><span class="ms st" aria-hidden="true">progress_activity</span><div class="grow"><div class="t">מריץ את הניתוח בשרת…</div></div></li>';
@@ -331,7 +369,7 @@ async function analyze() {
     list.innerHTML = "";
     err.hidden = false;
     err.innerHTML = `<span class="ms" aria-hidden="true">error</span><div><b>הניתוח לא הושלם.</b> ${esc(e.message)}. לא מוצגות תוצאות.</div>`;
-    btn.disabled = false;
+    setBusy(btn, false);
     return;
   }
   list.innerHTML = "";
@@ -341,7 +379,7 @@ async function analyze() {
     list.insertAdjacentHTML("beforeend",
       `<li class="${esc(s.status)}"><span class="ms st" aria-hidden="true">${STEP_ICON[s.status] || "help"}</span><div class="grow"><div class="t">${esc(s.step)}</div><div class="d">${esc(s.detail)}</div></div><span class="pill ${pc}">${pt}</span></li>`);
   }
-  btn.disabled = false;
+  setBusy(btn, false);
   btn.innerHTML = '<span class="ms" aria-hidden="true">refresh</span> הרץ ניתוח מחדש';
   if (res.status === "failed" || res.status === "invalid_input") {
     err.hidden = false;
@@ -354,6 +392,8 @@ async function analyze() {
   unlock("results");
   unlock("survey");
   $("#btn-to-results").hidden = false;
+  const warned = (res.steps || []).filter((x) => x.status === "warning").map((x) => `${x.step}: ${x.detail}`);
+  announce(`הניתוח הסתיים. ${warned.length ? "אזהרות: " + warned.join(". ") : ""} אפשר לעבור לדוח התוצאות.`);
 }
 
 // ---------------- 3. results: a short summary + detail windows ----------------
@@ -373,6 +413,8 @@ function paintSheet() {
   $("#sheet-back").hidden = !sheet.stack.length;
   $("#sheet-body").scrollTop = 0;
   if (s.onOpen) requestAnimationFrame(() => s.onOpen());
+  // Moving between windows replaces the content, so put focus on the new title.
+  if ($("#sheet").open) $("#sheet-title").focus();
 }
 
 function openSheet(title, html, onOpen) {
@@ -427,8 +469,8 @@ function verdictHTML(res) {
   const noGap = ids.includes("F-no-gap") || ctx.verdict === "lower";
   const avg = term("market_average", "ממוצע שנגבה בפועל");
   let h, body, cls = "";
-  if (noGap) { cls = "good"; h = "לא נמצא פער משמעותי בדמי הניהול"; body = `דמי הניהול שלך קרובים ל${avg} בקרנות שבדקנו.`; }
-  else if (ctx.verdict === "higher_than_all") { h = "דמי הניהול שלך גבוהים מהממוצע בכל הקרנות שבדקנו"; body = `אילו היית משלם את ה${avg} בכל אחת מ-${n} הקרנות המקיפות שבדקנו, היית משלם פחות.`; }
+  if (noGap) { cls = "good"; h = "לא נמצא פער משמעותי בדמי הניהול"; body = `דמי הניהול שלך קרובים למה שנגבה בקרנות שבדקנו: ${avg}.`; }
+  else if (ctx.verdict === "higher_than_all") { h = "דמי הניהול שלך גבוהים מהממוצע בכל הקרנות שבדקנו"; body = `בכל אחת מ-${n} הקרנות המקיפות שבדקנו, אילו היית משלם לפי ${avg}, היית משלם פחות.`; }
   else if (ctx.verdict === "higher_than_most") { h = "דמי הניהול שלך גבוהים מהממוצע ברוב הקרנות שבדקנו"; body = `${k} מתוך ${n} קרנות מקיפות גובות בממוצע פחות ממה שאתה משלם (${avg}).`; }
   else { h = "דמי הניהול שלך באמצע השוק"; body = `רק ${k} מתוך ${n} קרנות מקיפות גובות בממוצע פחות ממה שאתה משלם (${avg}).`; }
   const first = (res.findings || []).find((f) => f.finding_id !== "F-insufficient");
@@ -536,14 +578,15 @@ const SHEETS = {
     if (!s) { openSheet("מה זה אומר עד הפרישה?", `<p>אין מספיק נתונים לתחזית.</p>`); return; }
     openSheet(`מה זה אומר עד גיל ${p.planned_retirement_age}?`, `
       <p>כך יכול להיראות החיסכון ביום הפרישה, אם תמשיך לשלם את דמי הניהול הנוכחיים, לעומת דמי ניהול בגובה הממוצע ב<b>${esc(s.compared_fund)}</b>. אף אחד לא יודע מה יהיו התשואות, ולכן יש שלושה תרחישים (${term("scenario", "מה זה תרחיש?")}).</p>
-      <div class="seg" role="tablist">${s.items.map((i) => `<button role="tab" data-sc="${esc(i.scenario)}" class="${i.scenario === "central" ? "on" : ""}"><b>${esc(i.label)}</b>${(i.annual_real_return * 100).toFixed(1)}%</button>`).join("")}</div>
+      <div class="seg" role="group" aria-label="בחירת תרחיש">${s.items.map((i) => `<button type="button" aria-pressed="${i.scenario === "central"}" data-sc="${esc(i.scenario)}" class="${i.scenario === "central" ? "on" : ""}"><b>${esc(i.label)}</b>${(i.annual_real_return * 100).toFixed(1)}%</button>`).join("")}</div>
       <div class="scen-panel" id="scen-panel"></div>
       <div class="note"><span class="ms" aria-hidden="true">lock_clock</span><div>הסכומים בכוח הקנייה של היום (${term("real_return", "תשואה ריאלית")}). התשואות הן <b>הנחות</b> להמחשה, לא תחזית ולא הבטחה. קצבה חודשית תחושב בשלב הבא.</div></div>`,
       () => {
         renderScenario("central");
         document.querySelectorAll("#sheet-body .seg button").forEach((b) => b.addEventListener("click", () => {
-          document.querySelectorAll("#sheet-body .seg button").forEach((x) => x.classList.toggle("on", x === b));
+          document.querySelectorAll("#sheet-body .seg button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
           renderScenario(b.dataset.sc);
+          announce($("#scen-panel .scen-kpis").innerText);
         }));
       });
   },
@@ -573,6 +616,10 @@ const SHEETS = {
     openSheet("מאיפה המידע?", sourcesInner(), loadAssumptions);
   },
 
+  accessibility() {
+    openSheet("הצהרת נגישות", $("#a11y-statement").innerHTML);
+  },
+
   glossary() {
     openSheet("מילון מונחים", `<dl class="gloss">${Object.entries(GLOSSARY).map(([, g]) => `<dt>${esc(g.title)}</dt><dd>${esc(g.body)}</dd>`).join("")}</dl>`);
   },
@@ -597,8 +644,19 @@ function renderScenario(name) {
       <div><div class="k">הצבירה בפרישה עם התנאים שלך היום</div>${N(ils(it.current_final))}</div>
       <div class="gain"><div class="k">תוספת אפשרית אם דמי הניהול היו כמו הממוצע</div>כ-${N(ils(it.gap))}</div>
     </div>
-    <div class="chart-box"><canvas id="chart" aria-label="גרף צבירה לפי גיל"></canvas></div>`;
+    <div class="chart-box"><canvas id="chart" role="img" aria-label="${esc(`גרף קווים: צבירה לפי גיל בתרחיש ${it.label}. בפרישה: ${ils(it.current_final)} בתנאים שלך (קו מקווקו), ו-${ils(it.alternative_final)} בתנאים בגובה הממוצע (קו רציף). הנתונים מופיעים גם בטבלה שמתחת.`)}"></canvas></div>
+    ${chartTable(it, state.result.scenarios.start_age)}`;
   drawChart(name);
+}
+
+function chartTable(it, startAge) {
+  const last = it.current_yearly.length - 1;
+  const rows = it.current_yearly.map((v, k) => ({ age: startAge + k + 1, cur: v, alt: it.alternative_yearly[k], k }))
+    .filter((r) => r.k % 5 === 0 || r.k === last);
+  return `<details class="chart-data"><summary>הנתונים של הגרף כטבלה</summary><div class="table-wrap"><table>
+    <caption class="sr-only">צבירה לפי גיל, תרחיש ${esc(it.label)}</caption>
+    <thead><tr><th scope="col">גיל</th><th scope="col">התנאים שלך היום</th><th scope="col">תנאים בגובה הממוצע</th></tr></thead>
+    <tbody>${rows.map((r) => `<tr><th scope="row">${r.age}</th><td class="n">${ils(r.cur)}</td><td class="n">${ils(r.alt)}</td></tr>`).join("")}</tbody></table></div></details>`;
 }
 
 function drawChart(name) {
@@ -614,11 +672,12 @@ function drawChart(name) {
   state.chart = new Chart(cv, {
     type: "line",
     data: { labels: it.current_yearly.map((_, k) => s.start_age + k + 1), datasets: [
-      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: "#64748b", backgroundColor: "#64748b", pointRadius: 0, borderWidth: 2 },
+      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: "#64748b", backgroundColor: "#64748b", borderDash: [6, 4], pointRadius: 0, borderWidth: 2 },
       { label: `ממוצע ${s.compared_fund}`, data: it.alternative_yearly, borderColor: "#059669", backgroundColor: "rgba(5,150,105,.08)", fill: "-1", pointRadius: 0, borderWidth: 2.5 },
     ] },
     options: {
       maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      animation: reducedMotion() ? false : undefined,
       plugins: { legend: { rtl: true, labels: { boxWidth: 12, font: { family: "Rubik" } } },
         tooltip: { rtl: true, callbacks: { title: (t) => `גיל ${t[0].label}`, label: (ctx) => `${ctx.dataset.label}: ${ils(ctx.parsed.y)}` } } },
       scales: { x: { grid: { display: false }, ticks: { font: { family: "Rubik" }, maxTicksLimit: 8 } },
@@ -700,17 +759,17 @@ function renderSurvey() {
     ? "בגרסה החיה המשתמשים ימלאו את השאלון אחרי קבלת הדוח. בדמו הזה התשובות הן תשובות לדוגמה של עידו, המשתמש הפיקטיבי. הן <b>אינן</b> תוצאות מדידה אמיתיות, ושום תשובה לא נשמרת."
     : "בגרסה החיה המשתמשים ימלאו את השאלון אחרי קבלת הדוח. זוהי הדמיה: התשובות <b>אינן נשמרות</b> ואינן נספרות כמדידה.";
   const radio = (name, opts) => opts.map(([v, l]) => `<label class="opt"><input type="radio" name="${name}" value="${v}" ${SURVEY_DEMO[name] === v ? "checked" : ""}> ${l}</label>`).join("");
-  const scale = (name, lo, hi) => `<div class="scale">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="${name}" value="${n}" ${SURVEY_DEMO[name] === String(n) ? "checked" : ""} aria-label="${n}"><span>${n}</span></label>`).join("")}</div><div class="scale-legend"><span>1 = ${lo}</span><span>5 = ${hi}</span></div>`;
+  const scale = (name, lo, hi) => `<div class="scale">${[1, 2, 3, 4, 5].map((n) => `<label><input type="radio" name="${name}" value="${n}" ${SURVEY_DEMO[name] === String(n) ? "checked" : ""} aria-label="${n}${n === 1 ? " – " + lo : n === 5 ? " – " + hi : ""}"><span aria-hidden="true">${n}</span></label>`).join("")}</div><div class="scale-legend" aria-hidden="true"><span>1 = ${lo}</span><span>5 = ${hi}</span></div>`;
   const checks = [["fund", "לפנות לקרן בנוגע לדמי ניהול"], ["insurance", "לבדוק את הכיסוי הביטוחי"], ["advisor", "להתייעץ עם יועץ פנסיוני מורשה"], ["other_funds", "לבחון קרנות או מסלולים אחרים"], ["other", "אחר"]]
     .map(([v, l]) => `<label class="opt"><input type="checkbox" name="q3a" value="${v}" ${SURVEY_DEMO.q3a.includes(v) ? "checked" : ""}> ${l}</label>`).join("");
-  const q = (n, title, body) => `<div class="card"><div class="q-head"><span class="q-num">${n}</span><div class="q-title">${title}</div></div>${body}</div>`;
+  const q = (n, title, body) => `<fieldset class="card question"><legend class="q-head"><span class="q-num" aria-hidden="true">${n}</span><span class="q-title">${title}</span></legend>${body}</fieldset>`;
   $("#survey-form").innerHTML =
     q(1, "האם זיהית בדוח לפחות הזדמנות אחת לשיפור במצב הפנסיוני שלך?", radio("q1", [["new", "כן, וזה היה חדש לי"], ["known", "כן, אבל כבר ידעתי על זה"], ["none", "לא זיהיתי הזדמנות"]])) +
     q(2, "עד כמה ברורים לך הממצאים וההשלכות הכלכליות שלהם?", scale("q2", "לא ברורים בכלל", "ברורים מאוד")) +
     q(3, "האם אתה מתכוון לפעול בעקבות אחד הממצאים בחודש הקרוב?", radio("q3", [["yes", "כן, בהחלט"], ["likely", "כנראה"], ["unsure", "לא בטוח"], ["no", "לא"]]) +
-      `<div id="q3a-wrap"><div class="label mt">איזו פעולה? (אפשר לסמן כמה)</div>${checks}</div>`) +
+      `<fieldset id="q3a-wrap" class="subq"><legend class="label mt">איזו פעולה? (אפשר לסמן כמה)</legend>${checks}</fieldset>`) +
     q(4, "עד כמה אתה סומך על הממצאים שהוצגו?", scale("q4", "כלל לא", "מאוד")) +
-    q(5, "מה היה חסר או לא ברור?", `<textarea name="q5" aria-label="תשובה פתוחה">${esc(SURVEY_DEMO.q5)}</textarea>`) +
+    q(5, "מה היה חסר או לא ברור?", `<textarea name="q5" aria-label="מה היה חסר או לא ברור?">${esc(SURVEY_DEMO.q5)}</textarea>`) +
     `<button class="btn btn-primary btn-block" type="submit"><span class="ms" aria-hidden="true">task_alt</span> סיום (הדמיה – לא נשמר)</button><p class="fine" id="survey-msg" role="status" style="text-align:center"></p>`;
   const form = $("#survey-form");
   const toggle = () => { const v = form.q3.value; $("#q3a-wrap").hidden = !(v === "yes" || v === "likely"); };
@@ -739,7 +798,7 @@ document.addEventListener("DOMContentLoaded", () => {
   });
   $("#btn-analyze").addEventListener("click", analyze);
   initAvatar();
-  go("entry");
+  go("entry", { focus: false });   // do not move focus on first load
   getJSON("/api/sources").then((s) => { state.sources = state.sources || s; }).catch(() => {});
   const saved = load();
   if (saved?.chat?.state) {

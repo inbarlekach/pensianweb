@@ -1,8 +1,8 @@
 # דוח מקרי בדיקה
 
-נוצר אוטומטית: 2026-11-22 11:05. הקובץ נכתב מחדש בכל ריצה של pytest.
+נוצר אוטומטית: 2026-11-29 10:56. הקובץ נכתב מחדש בכל ריצה של pytest.
 
-- **סה"כ מקרים:** 142 · **עברו:** 142 · **נכשלו:** 0
+- **סה"כ מקרים:** 199 · **עברו:** 199 · **נכשלו:** 0
 - **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 60 מקרים קריטיים
 - **התראות שווא** (נוצרה הזדמנות במקרה שבו אין לצפות לה): 0 מתוך 4 מקרי ביקורת (0%)
 
@@ -25,6 +25,7 @@
 | 10 אין השוואה אמינה | 5 | 5 |
 | 11 ראיון ובניית פרופיל | 24 | 24 |
 | 13 תצוגה ברורה ללא ידע פנסיוני | 12 | 12 |
+| 15 נגישות | 57 | 57 |
 
 ## פירוט
 
@@ -229,5 +230,67 @@
 | `test_insufficient_data_has_no_fee_amounts` | אין נתוני שוק ← אין סכומי דמי ניהול מוצגים (לא ממציאים) | ✅ עבר |
 | `test_html_has_detail_window_and_term_buttons` | ה-HTML ← יש חלון פירוט (dialog), ומונחי הפרופיל הם כפתורים ולא רמזי עכבר בלבד | ✅ עבר |
 | `test_every_inline_term_has_a_glossary_entry` | כל מונח שמסומן ב-data-term או ב-term() בקוד ← קיים במילון | ✅ עבר |
+
+### 15 נגישות
+
+| מקרה | תיאור (קלט ← תוצאה צפויה) | תוצאה בפועל |
+|---|---|---|
+| `test_page_language_direction_and_title` | הדף ← lang=he, dir=rtl, וכותרת | ✅ עבר |
+| `test_zoom_is_not_blocked` | viewport ← לא חוסם הגדלה | ✅ עבר |
+| `test_skip_link_targets_main` | קישור דילוג ← מוביל ל-main | ✅ עבר |
+| `test_every_screen_has_one_h1` | כל מסך ← כותרת ראשית אחת | ✅ עבר |
+| `test_every_form_control_has_a_label` | כל שדה ← label, aria-label או label עוטף | ✅ עבר |
+| `test_every_button_and_link_has_a_name` | כל כפתור וקישור ← שם שקורא מסך יכול להקריא (לא רק סמל) | ✅ עבר |
+| `test_images_have_alt` | כל תמונה ← alt | ✅ עבר |
+| `test_icons_are_hidden_from_screen_readers` | כל סמל (Material Symbols), ב-HTML וב-JS ← aria-hidden | ✅ עבר |
+| `test_no_positive_tabindex` | אין tabindex חיובי (שובר את סדר המקלדת) | ✅ עבר |
+| `test_clickable_things_are_real_controls` | אין onclick על div/span; לחיצה רק על כפתורים וקישורים | ✅ עבר |
+| `test_dialog_is_labelled` | חלון הפירוט ← aria-labelledby שמצביע על כותרת קיימת | ✅ עבר |
+| `test_accessibility_statement_exists_and_is_reachable` | הצהרת נגישות ← קיימת, מקושרת מתחתית כל מסך, ומציינת תקן ומגבלות | ✅ עבר |
+| `test_reduced_motion_and_focus_styles_exist` | CSS ← מכבד הפחתת תנועה ומגדיר סימון מיקוד | ✅ עבר |
+| `test_text_contrast[ink-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-surface-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-canvas-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-canvas-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-tile-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-tile-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-tile-2-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-tile-2-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-2-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-2-surface-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-2-tile-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[ink-2-tile-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-surface-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-canvas-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-canvas-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-tile-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-tile-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-tile-2-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[muted-tile-2-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[sky-ink-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[sky-ink-surface-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[sky-ink-sky-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[sky-ink-sky-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[sky-ink-tile-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[sky-ink-tile-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[emerald-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[emerald-surface-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[emerald-tile-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[emerald-tile-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[emerald-ink-emerald-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[emerald-ink-emerald-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[amber-ink-amber-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[amber-ink-amber-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[danger-ink-danger-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_text_contrast[danger-ink-danger-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר ובכהה | ✅ עבר |
+| `test_focus_and_field_border_contrast[focus-surface-light]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[focus-surface-dark]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[focus-canvas-light]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[focus-canvas-dark]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[focus-tile-light]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[focus-tile-dark]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[control-line-surface-light]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
+| `test_focus_and_field_border_contrast[control-line-surface-dark]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
 
 🔒 = שדה קריטי · 🔕 = מקרה ביקורת להתראות שווא

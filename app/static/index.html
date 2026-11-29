@@ -22,6 +22,8 @@
   <script src="/static/app.js" defer></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">דילוג לתוכן הראשי</a>
+  <p class="sr-only" id="announcer" role="status" aria-live="polite" aria-atomic="true"></p>
   <header class="appbar">
     <div class="appbar-in">
       <div class="brand">
@@ -33,14 +35,14 @@
       </div>
       <div class="appbar-end">
         <span class="pill pill-proto">אבטיפוס לימודי</span>
-        <button type="button" class="theme-toggle" id="theme-toggle" aria-pressed="false" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
+        <button type="button" class="theme-toggle" id="theme-toggle" aria-label="מעבר למצב כהה" title="מעבר למצב כהה">
           <span class="ms" aria-hidden="true">dark_mode</span>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="shell">
+  <main class="shell" id="main" tabindex="-1">
     <!-- ================= 1. כניסה ================= -->
     <section id="screen-entry" class="screen">
       <div class="hero">
@@ -52,7 +54,7 @@
       <div class="card card-danger">
         <span class="icon-bubble danger ms" aria-hidden="true">gpp_maybe</span>
         <div>
-          <h3>הבהרה: אבטיפוס לימודי, לא ייעוץ</h3>
+          <h2 class="h-warn">הבהרה: אבטיפוס לימודי, לא ייעוץ</h2>
           <p>זהו אבטיפוס של פרויקט אוניברסיטאי. אין לראות במידע או בממצאים ייעוץ פנסיוני אישי. המערכת אינה מחוברת לחשבונות פנסיה אמיתיים ואינה מבצעת פעולות בשם המשתמש. <b>אין להזין נתונים אישיים או פיננסיים אמיתיים.</b></p>
         </div>
       </div>
@@ -66,7 +68,7 @@
           </div>
           <span class="pill pill-amber" title="השיחה מתנהלת לפי תסריט קבוע בקוד. עדיין לא חובר מודל AI.">תסריט – לא מודל AI</span>
         </div>
-        <div class="chat-log" id="chat-log" aria-live="polite"></div>
+        <div class="chat-log" id="chat-log" role="group" aria-label="היסטוריית השיחה" tabindex="0"></div>
         <div class="chips" id="chat-quick"></div>
         <form class="chat-input" id="chat-form" autocomplete="off">
           <input id="chat-text" type="text" placeholder="כתוב/י תשובה…" aria-label="תשובה לשאלה">
@@ -195,13 +197,14 @@
         <button class="btn btn-ai btn-block" id="btn-analyze"><span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי</button>
         <div class="label mt">שלבי התהליך</div>
         <ul class="steps" id="steps"></ul>
-        <div class="alert alert-error" id="analyze-error" hidden></div>
+        <div class="alert alert-error" id="analyze-error" role="alert" hidden></div>
         <button class="btn btn-primary btn-block" id="btn-to-results" hidden data-goto="results">מעבר לדוח התוצאות וההמלצות <span class="ms" aria-hidden="true">arrow_back</span></button>
       </div>
     </section>
 
     <!-- ================= 3. תוצאות ================= -->
     <section id="screen-results" class="screen" hidden>
+      <h1 class="h-section">הדוח שלך: תוצאות הניתוח</h1>
       <div id="results-empty" class="card"><p class="sub">עדיין לא בוצע ניתוח. עבור לפרופיל ולחץ על "נתח את המצב הפנסיוני שלי".</p></div>
       <div id="results"></div>
     </section>
@@ -222,17 +225,56 @@
     </section>
   </main>
 
+  <footer class="site-foot">
+    <button type="button" class="linklike" data-sheet="accessibility">הצהרת נגישות</button>
+  </footer>
+
+  <template id="a11y-statement">
+    <p>אנחנו רוצים שכל אחד ואחת יוכלו להשתמש באתר, גם אנשים עם מוגבלות. האתר הוא אבטיפוס לימודי של פרויקט אוניברסיטאי.</p>
+    <h3>לאיזו רמה אנחנו מכוונים</h3>
+    <p>תקן ישראלי ת"י 5568 ברמה AA. את הבדיקות ביצענו לפי הנחיות WCAG 2.2 ברמה AA. <b>זו אינה הצהרה על עמידה מלאה בתקן:</b> לא בוצעה בדיקה על ידי מורשה נגישות.</p>
+    <h3>מה הנגשנו</h3>
+    <ul class="mini-list">
+      <li>שימוש במקלדת בלבד, כולל קישור "דילוג לתוכן הראשי" וסימון ברור של הפריט שבמיקוד.</li>
+      <li>כותרות, תוויות לשדות והודעות שגיאה שקשורות לשדה.</li>
+      <li>הודעה לקורא מסך על מעבר בין מסכים, הודעות חדשות בשיחה והתקדמות הניתוח.</li>
+      <li>ניגודיות צבעים במצב בהיר ובמצב כהה.</li>
+      <li>לגרף יש תיאור במילים וטבלת נתונים.</li>
+      <li>התאמה למסך צר ולהגדלת טקסט, והפחתת תנועה למי שביקש זאת במכשיר.</li>
+    </ul>
+    <h3>מה נבדק</h3>
+    <ul class="mini-list">
+      <li>בדיקה אוטומטית בכלי axe-core בדפדפן מבוסס Chromium.</li>
+      <li>בדיקות אוטומטיות בקוד לניגודיות הצבעים ולמבנה הדף.</li>
+    </ul>
+    <h3>מה עדיין לא נבדק</h3>
+    <ul class="mini-list">
+      <li>קוראי מסך (למשל NVDA או VoiceOver).</li>
+      <li>משתמשים עם מוגבלות.</li>
+      <li>דפדפנים אחרים ומכשירים אמיתיים.</li>
+    </ul>
+    <h3>מגבלות ידועות</h3>
+    <ul class="mini-list">
+      <li>הגופנים, הסמלים והגרף נטענים משירותים חיצוניים. אם הם לא נטענים, הנתונים עדיין מוצגים בטקסט ובטבלה.</li>
+      <li>קישורים למקורות מידע מובילים לאתרים חיצוניים שאיננו אחראים לנגישות שלהם.</li>
+    </ul>
+    <h3>פנייה בנושא נגישות</h3>
+    <p><b>טרם הוגדרו פרטי איש קשר לנגישות.</b> יש להשלים שם, דוא"ל וטלפון לפני פרסום האתר.</p>
+    <p class="fine">עדכון אחרון של ההצהרה: 29.11.2026.</p>
+  </template>
+
   <!-- Detail window: bottom sheet on phones, centered dialog on larger screens. -->
   <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">
     <div class="sheet-head">
       <button type="button" class="sheet-back" id="sheet-back" aria-label="חזרה" hidden><span class="ms flip" aria-hidden="true">arrow_back</span></button>
-      <h2 id="sheet-title"></h2>
+      <h2 id="sheet-title" tabindex="-1"></h2>
       <button type="button" class="sheet-close" id="sheet-close" aria-label="סגירה"><span class="ms" aria-hidden="true">close</span></button>
     </div>
-    <div class="sheet-body" id="sheet-body"></div>
+    <!-- focusable so keyboard users can scroll long windows that contain only text -->
+    <div class="sheet-body" id="sheet-body" tabindex="0" role="region" aria-labelledby="sheet-title"></div>
   </dialog>
 
-  <nav class="bottomnav" aria-label="ניווט ראשי">
+  <nav class="bottomnav" id="bottomnav" aria-label="ניווט ראשי">
     <button data-goto="entry" class="on"><span class="ms" aria-hidden="true">login</span><span>כניסה</span></button>
     <button data-goto="profile" disabled><span class="ms" aria-hidden="true">account_circle</span><span>פרופיל</span></button>
     <button data-goto="results" disabled><span class="ms" aria-hidden="true">analytics</span><span>תוצאות וניתוח</span></button>
