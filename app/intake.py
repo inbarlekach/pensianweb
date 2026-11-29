@@ -13,6 +13,7 @@ from typing import Any, Callable, Optional
 NUM_RE = re.compile(r"\d+(?:[.,]\d+)*")
 SKIP_WORDS = ("לא יודע", "לא יודעת", "אין לי מושג", "לא בטוח", "לא בטוחה", "דלג", "לדלג")
 CONTINUE_WITHOUT = "המשך בלי הנתון"
+NAME_PREFIX = re.compile(r"^(?:קוראים לי|שמי|השם שלי(?: הוא)?|אני)\s+")
 
 
 class ParseError(ValueError):
@@ -127,6 +128,11 @@ def parse_answer(spec: FieldSpec, text: str, answers: dict) -> Any:
     if spec.kind == "text":
         if len(text) > 200:
             raise ParseError("התשובה ארוכה מדי (עד 200 תווים)")
+        if spec.key == "name":
+            # The name is used to address the user, so "קוראים לי יוסי" becomes "יוסי".
+            text = NAME_PREFIX.sub("", text).strip(" .,!")
+            if not text:
+                raise ParseError("לא התקבל שם")
         return text
     if spec.kind == "marital":
         return parse_marital(text)

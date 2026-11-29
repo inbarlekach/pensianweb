@@ -128,6 +128,21 @@ function lock(name) {
   if (b) b.disabled = true;
 }
 
+// The name given in the profile, or "" when there is none (the placeholder is not a name).
+function userName() {
+  const n = String(state.profile?.name ?? "").trim();
+  return n === "משתמש/ת" ? "" : n;
+}
+// Headings that address the user. Run on every new profile, so an old name never lingers.
+function personalize() {
+  const n = userName();
+  const say = (named, plain) => (n ? named : plain);
+  $("#entry-next-title").textContent = say(`${n}, הפרופיל שלך מוכן`, "הפרופיל מוכן");
+  $("#screen-results h1").textContent = say(`${n}, זה הדוח שלך`, "הדוח שלך: תוצאות הניתוח");
+  $("#screen-survey h1").textContent = say(`${n}, נשמח לשמוע מה דעתך`, "שאלון משוב על הדוח");
+  $("#p-name").textContent = say(`שלום, ${n}`, "משתמש/ת");
+}
+
 // A new profile invalidates every downstream screen.
 async function applyProfile(raw, source, { silent = false } = {}) {
   const clean = { ...raw };
@@ -149,6 +164,7 @@ async function applyProfile(raw, source, { silent = false } = {}) {
   lock("results"); lock("survey");
   renderProfile();
   renderSurvey();
+  personalize();
   unlock("profile");
   $("#entry-next").hidden = false;
   $("#entry-next-text").textContent = source === "demo"
@@ -157,7 +173,7 @@ async function applyProfile(raw, source, { silent = false } = {}) {
   save();
   if (!silent) {
     $("#entry-next").scrollIntoView({ behavior: scrollBehavior(), block: "center" });
-    announce(`הפרופיל מוכן. ${$("#entry-next-text").textContent}`);
+    announce(`${$("#entry-next-title").textContent}. ${$("#entry-next-text").textContent}`);
   }
 }
 
@@ -327,7 +343,6 @@ function renderProfile() {
   const d = p.derived || {};
   const has = (v) => v !== null && v !== undefined && v !== "";
   const MISSING = "חסר";
-  $("#p-name").textContent = p.name || "משתמש/ת";
   const fam = [has(p.age) ? `גיל ${p.age}` : null,
     has(p.marital_status) ? p.marital_status + (has(p.spouse_age) ? ` (בן/בת זוג בגיל ${p.spouse_age})` : "") : null,
     has(p.children) ? `${p.children} ילדים` : null].filter(Boolean);
@@ -502,7 +517,7 @@ function nextStepHTML(res) {
   if (!first) return "";
   const noGap = first.finding_id === "F-no-gap";
   return `<div class="card next-step">
-    <div class="card-head"><span class="icon-bubble emerald ms" aria-hidden="true">flag</span><h2 class="grow">${noGap ? "מה כדאי לעשות" : "הצעד הראשון שכדאי לעשות"}</h2></div>
+    <div class="card-head"><span class="icon-bubble emerald ms" aria-hidden="true">flag</span><h2 class="grow">${userName() ? `${esc(userName())}, ` : ""}${noGap ? "מה כדאי לעשות" : "הצעד הראשון שכדאי לעשות"}</h2></div>
     <p><b>${esc(first.title)}</b></p><p>${esc(first.next_step)}</p>
     <div class="row gap"><span class="pill ${RISK.low[1]}">${RISK.low[0]}</span>${term("risk_level", "מה זה סיכון נמוך?")}</div>
     <button type="button" class="btn btn-ghost btn-block" data-sheet="steps">לכל הצעדים לפי סדר <span class="ms" aria-hidden="true">arrow_back</span></button></div>`;
@@ -779,7 +794,7 @@ function renderSurvey() {
   const toggle = () => { const v = form.q3.value; $("#q3a-wrap").hidden = !(v === "yes" || v === "likely"); };
   form.addEventListener("change", toggle);
   toggle();
-  form.addEventListener("submit", (e) => { e.preventDefault(); $("#survey-msg").textContent = "התשובות לא נשלחו ולא נשמרו. זוהי הדמיה של השאלון בגרסה החיה."; });
+  form.addEventListener("submit", (e) => { e.preventDefault(); $("#survey-msg").textContent = `${userName() ? `תודה, ${userName()}! ` : ""}התשובות לא נשלחו ולא נשמרו. זוהי הדמיה של השאלון בגרסה החיה.`; });
 }
 
 // ---------------- 0. login / registration ----------------
