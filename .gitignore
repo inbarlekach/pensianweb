@@ -5,3 +5,6 @@ __pycache__/
 פמרניאן/
 data/users.json
 data/users.tmp
+.neon
+node_modules/
+.env.local

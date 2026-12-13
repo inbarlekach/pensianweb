@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from fastapi import Body, FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
@@ -20,6 +21,7 @@ from .agents import get_agent
 from .auth import COOKIE_NAME, SESSION_SECONDS, AuthError, AuthService
 from .agents.interviewer import InterviewState, get_interviewer
 from .calc.fees import monthly_deposit
+from .config import setting
 from .market import load_current_snapshot
 from .models import Profile
 
@@ -28,7 +30,12 @@ DATA = ROOT / "data"
 STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(title="Pension fee demo", docs_url=None, redoc_url=None, openapi_url=None)
-auth = AuthService()
+auth = AuthService(database_url=setting("DATABASE_URL"))
+
+
+@app.exception_handler(AuthError)
+def auth_error(request: Request, e: AuthError):
+    return JSONResponse({"error": e.message, "field": e.field}, status_code=e.status)
 
 
 @app.middleware("http")
@@ -37,7 +44,11 @@ async def require_login(request: Request, call_next):
     on the server, so a new endpoint is protected by default."""
     path = request.url.path
     if path.startswith("/api/") and not path.startswith("/api/auth/"):
-        if not auth.user_for(request.cookies.get(COOKIE_NAME)):
+        try:
+            user = await run_in_threadpool(auth.user_for, request.cookies.get(COOKIE_NAME))
+        except AuthError as e:
+            return JSONResponse({"detail": e.message}, status_code=e.status)
+        if not user:
             return JSONResponse({"detail": "נדרשת התחברות"}, status_code=401)
     response = await call_next(request)
     if path == "/" or path.startswith("/static/") or path.startswith("/api/"):
