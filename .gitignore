@@ -3,8 +3,8 @@ __pycache__/
 .pytest_cache/
 *.pyc
 פמרניאן/
-data/users.json
-data/users.tmp
+backend/data/users.json
+backend/data/users.tmp
 .neon
 node_modules/
 .env.local

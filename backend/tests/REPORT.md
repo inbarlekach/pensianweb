@@ -1,6 +1,6 @@
 # דוח מקרי בדיקה
 
-נוצר אוטומטית: 2026-11-29 11:46. הקובץ נכתב מחדש בכל ריצה של pytest.
+נוצר אוטומטית: 2026-12-20 11:17. הקובץ נכתב מחדש בכל ריצה של pytest.
 
 - **סה"כ מקרים:** 272 · **עברו:** 272 · **נכשלו:** 0
 - **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 71 מקרים קריטיים
@@ -254,10 +254,10 @@
 | `test_wrong_password_and_unknown_user_look_the_same` 🔒 | סיסמה שגויה ומשתמש לא קיים ← אותה הודעה ואותו קוד | ✅ עבר |
 | `test_login_after_logout_is_case_insensitive_on_username` | התחברות עם אותיות גדולות בשם המשתמש ← מצליחה | ✅ עבר |
 | `test_duplicate_username_rejected` | שם משתמש תפוס ← 409 והשדה מסומן | ✅ עבר |
-| `test_invalid_registration_names_the_field[ab--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[has space--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[<script>--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[--8NRpYa4S7xE3sRl-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[ab-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[has space-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[<script>-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-1234567-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[longname1-longname1-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |

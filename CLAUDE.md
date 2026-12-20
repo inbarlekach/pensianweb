@@ -15,10 +15,21 @@
 - לא דוחפים, לא ממזגים ולא מוחקים ענפים בלי בקשה מפורשת.
 - התקנה: `.venv\Scripts\python -m pip install -r requirements.txt`
 - בדיקות: `.venv\Scripts\python -m pytest -q`
-- שרת: `.venv\Scripts\python -m uvicorn app.main:app --port 8000`, או `pension-demo` ב-`.claude/launch.json`.
-- רענון נתוני שוק (למפעיל בלבד, לא דרך ה-Web): `.venv\Scripts\python scripts\refresh_market_data.py`
+- שני שרתים: backend (`.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --port 8001`) ו-frontend (`.venv\Scripts\python -m uvicorn server:app --app-dir frontend --port 8000`). ב-`.claude/launch.json`: `pension-backend` ו-`pension-demo`, וצריך להריץ את שניהם.
+- רענון נתוני שוק (למפעיל בלבד, לא דרך ה-Web): `.venv\Scripts\python backend\scripts\refresh_market_data.py`
 
 ## מבנה
+שתי תיקיות, וכל אחת היא service נפרד ב-Railway:
+- `backend/`: ה-API בלבד (`app/`, `data/`, `scripts/`, `tests/`). הנתיבים `app/...` ו-`data/...` בקובץ הזה הם יחסית ל-`backend/`.
+- `frontend/`: `static/` (הממשק) ו-`server.py`, שמגיש אותו ומעביר את `/api/` ל-backend לפי `BACKEND_URL`. כך הדפדפן מדבר עם מקור אחד, והעוגייה נשארת SameSite=Strict. אין כאן נתונים או סודות.
+
+## פריסה (Railway)
+- בפרויקט יש שתי סביבות: `production` (מענף `main`) ו-`dev` (מענף `dev`), ובכל אחת services בשם `frontend` ו-`backend`.
+- לכל service מוגדרים בהגדרות שלו ב-Railway (בשתי הסביבות): תיקיית שורש `backend` או `frontend`, פקודת הפעלה (`uvicorn`) ו-healthcheck ב-`/health`. קבצי `railway.json` הוצאו משימוש ב-Railway ולכן אין כאלה בקוד. פרויקט: `pensianweb`. כתובת dev: https://frontend-dev-07e2d92a.up.railway.app
+- ל-`backend` אין דומיין ציבורי. ה-frontend פונה אליו ברשת הפרטית.
+- `DATABASE_URL` מוגדר רק כמשתנה ב-Railway. בלעדיו המשתמשים נשמרים בדיסק זמני ונמחקים בכל פריסה.
+
+### מודולים
 - `app/calc/`: כל החישובים הכספיים, דטרמיניסטיים. סדר הפעולות החודשי מתועד בראש `fees.py`.
 - `app/market.py`: פענוח ואימות של נתוני פנסיה-נט לרמת קרן, ו-I/O של snapshot ו-manifest.
 - `app/rules.py`: ההחלטות נקבעות בקוד: רמת ודאות, רמת סיכון, סף מהותיות, טריות הנתונים ודירוג.
@@ -36,7 +47,7 @@
   - רמת המסקנה (`market.context.verdict`) נקבעת בקוד: `higher_than_all` / `higher_than_most` / `mixed` / `lower`.
   - בכל הצגה חדשה: ניסוח בעברית פשוטה, בלי מושג שלא מוסבר.
 - `app/orchestrator.py`: צינור בקוד: פרופיל ← שוק ← חישוב ← ניסוח ← אימות ← דירוג.
-- `app/static/`: HTML/CSS/JS ללא build. Chart.js 4.4.1 נטען מ-cdnjs. Rubik ו-Material Symbols נטענים מ-Google Fonts.
+- `frontend/static/`: HTML/CSS/JS ללא build. Chart.js 4.4.1 נטען מ-cdnjs. Rubik ו-Material Symbols נטענים מ-Google Fonts.
 - **עיצוב:** פרויקט Stitch `7929783850918008745`, design system בשם "Pension Intelligence Wealthtech". הטוקנים מוגדרים ב-`:root` ב-`styles.css`. מסכי ה-Stitch הם mockups עם מספרים מומצאים. **לוקחים מהם רק פריסה וסגנון, אף פעם לא ערכים.**
 - `data/`: הפרופיל, ההנחות (`assumptions.json`), ו-`market/` (snapshot ו-manifest).
 
@@ -50,7 +61,7 @@
 - וידאו או שמע חדש: כתוביות. מסמך להורדה: מסמך נגיש (ת"י 5568 חלק 2).
 - הדף לא מזכיר רמת התאמה ולא רכז נגישות, ומקשר ל-WCAG 2.0.
 
-**תפריט נגישות** (`app/static/a11y-menu.js`, נפתח מהלשונית הקבועה באמצע הצד השמאלי של המסך או ב-Alt+A. הלשונית נמצאת ב-DOM מיד אחרי קישור הדילוג, ולתוכן נשמר רווח בצד כדי שלא תכסה אותו). הוא תוספת, ולא תחליף להנגשת הרכיב עצמו.
+**תפריט נגישות** (`frontend/static/a11y-menu.js`, נפתח מהלשונית הקבועה באמצע הצד השמאלי של המסך או ב-Alt+A. הלשונית נמצאת ב-DOM מיד אחרי קישור הדילוג, ולתוכן נשמר רווח בצד כדי שלא תכסה אותו). הוא תוספת, ולא תחליף להנגשת הרכיב עצמו.
 - כל רכיב חדש חייב לעבוד איתו: לבדוק ניגודיות גבוהה, טקסט ב-150% ברוחב 320px, מרווח שורות וגופן קריא.
 - משתמשים בטוקנים. רקע או צבע קבוע (למשל gradient) מקבל דריסה תחת `:root[data-contrast="high"][data-theme]`.
 - אזור חדש ברמה העליונה של העמוד (מחוץ ל-`main`, לכותרת ולחלונות) צריך להצטרף לכלל ה-`zoom: var(--zoom)`.
@@ -62,7 +73,7 @@
 - כל מסך חדש: `h1` אחד, והמעבר אליו עובר דרך `go()`, שמזיז מיקוד ומעדכן את כותרת הדף ו-`aria-current`.
 - שינוי שלא מזיז מיקוד (טעינה, תוצאה, הודעה) מוכרז ב-`announce()`. שגיאה מקבלת `role="alert"`, `aria-invalid` ו-`aria-describedby`.
 - בזמן פעולה משתמשים ב-`aria-disabled` דרך `setBusy()`, לא ב-`disabled`, כדי שהמיקוד לא יאבד.
-- צבעים רק מתוך הטוקנים. ניגודיות טקסט 4.5:1, מיקוד ומסגרות שדות 3:1, **בבהיר ובכהה**. `--navy` הוא צבע רקע במצב כהה, ולא צבע טקסט. טוקן חדש מצורף ל-`tests/test_accessibility.py`.
+- צבעים רק מתוך הטוקנים. ניגודיות טקסט 4.5:1, מיקוד ומסגרות שדות 3:1, **בבהיר ובכהה**. `--navy` הוא צבע רקע במצב כהה, ולא צבע טקסט. טוקן חדש מצורף ל-`backend/tests/test_accessibility.py`.
 - מידע לא מועבר בצבע בלבד. לגרף או לתמונה יש חלופה בטקסט (לגרף: `aria-label` וטבלה).
 - אזור יעד ללחיצה 24×24 לפחות. אין גלילה לצדדים ברוחב 320px. מכבדים `prefers-reduced-motion`.
 - בלי CAPTCHA או חידות בהתחברות, ובלי חסימת הדבקה.
@@ -70,16 +81,18 @@
 
 **בדיקות חובה לפני מיזוג:**
 1. `pytest` (קטגוריה "15 נגישות").
-2. `scripts/a11y_audit.js` בדפדפן, על שרת מקומי: אובייקט `violations` ריק. מסך או חלון חדש מוסיפים לסקריפט.
+2. `frontend/scripts/a11y_audit.js` בדפדפן, על שרת מקומי: אובייקט `violations` ריק. מסך או חלון חדש מוסיפים לסקריפט.
 3. מעבר במקלדת בלבד על השינוי (Tab, Shift+Tab, Enter, Esc), ובדיקה ברוחב 320px.
 
 **עדיין לא נבדק:** קוראי מסך (NVDA, VoiceOver), משתמשים עם מוגבלות ודפדפנים שאינם Chromium. **חסרים:** פרטי איש קשר לנגישות בהצהרה.
 
 ## התחברות
-- `app/auth.py`: שם משתמש וסיסמה. נשמרים רק מלח ו-hash (scrypt) ב-`data/users.json`, שאינו ב-git. ל-sessions יש עוגיית HttpOnly ו-SameSite=Strict. הם נשמרים בזיכרון השרת, ולכן אתחול שלו מנתק את כולם. החיבור תקף 24 שעות (מעל 20 שעות, בגלל WCAG 2.2.1. לא לקצר בלי להוסיף אפשרות הארכה). 5 ניסיונות כושלים נועלים לדקה.
+- `app/auth.py`: שם משתמש וסיסמה. נשמרים רק מלח ו-hash (scrypt), בלי סיסמה גלויה. ל-sessions יש עוגיית HttpOnly ו-SameSite=Strict. החיבור תקף 24 שעות (מעל 20 שעות, בגלל WCAG 2.2.1. לא לקצר בלי להוסיף אפשרות הארכה). 5 ניסיונות כושלים נועלים לדקה.
+- **אחסון:** בלי `DATABASE_URL` המשתמשים נשמרים ב-`data/users.json` (שאינו ב-git) וה-sessions בזיכרון השרת, ואתחול השרת מנתק את כולם. כשמוגדר `DATABASE_URL`, הם נשמרים ב-Neon Postgres, בסכמה `app` (`PostgresStore`), וה-sessions נשמרים כ-SHA-256 של הטוקן בלבד. המשתנה נקרא מסביבת ההרצה או מ-`.env.local` (ב-`.gitignore`, נכתב על ידי `neon env pull`, שדורש Node). **ה-URL הוא סוד: לא נכנס לקוד, ל-git או לצ'אט.** כשל במסד מוצג כשגיאה, ואין נפילה שקטה לקובץ. משתמשים מהקובץ המקומי אינם עוברים ל-Neon. הבדיקות רצות על הקובץ בלבד, ולכן קוד ה-Postgres עדיין לא מכוסה בבדיקות אוטומטיות.
+- `neon.ts` ו-`package.json` מגדירים גם Neon Auth, ‏realtime ואחסון קבצים. האתר לא משתמש בהם, ואין להפעיל אותם בלי צורך.
 - כל נתיב `/api/` מחוץ ל-`/api/auth/` חסום בלי התחברות, ב-middleware ב-`main.py`. נתיב חדש מוגן כברירת מחדל.
 - נתוני דפדפן (sessionStorage, תמונה אישית) נשמרים לפי שם המשתמש.
-- זו התחברות של אבטיפוס: אין שחזור סיסמה ואין אימות דוא"ל. לפני פרסום ברשת צריך HTTPS, ואחסון sessions ומשתמשים שמתאים לכמה תהליכים.
+- זו התחברות של אבטיפוס: אין שחזור סיסמה ואין אימות דוא"ל. לפני פרסום ברשת צריך HTTPS, והגבלת הניסיונות הכושלים (מונה בזיכרון השרת) שמתאימה לכמה תהליכים.
 
 ## מקור נתוני שוק (מאומת)
 - **מקור:** פנסיה-נט של רשות שוק ההון ב-data.gov.il, resource `6d47d6b5-cb08-488b-b333-f1e717b1e1bd`.
