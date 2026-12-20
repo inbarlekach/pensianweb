@@ -7,14 +7,23 @@
 python -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m pytest -q
-.venv\Scripts\python -m uvicorn app.main:app --port 8000
+.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --port 8001
+```
+ובחלון נוסף:
+```
+.venv\Scripts\python -m uvicorn server:app --app-dir frontend --port 8000
 ```
 - **הדמו:** http://localhost:8000
-- **דוח הבדיקות:** `tests/REPORT.md`, נכתב מחדש בכל ריצה.
+- **דוח הבדיקות:** `backend/tests/REPORT.md`, נכתב מחדש בכל ריצה.
+
+## מבנה ופריסה
+- `backend/`: ה-API, החישובים, הנתונים והבדיקות.
+- `frontend/`: הממשק, ושרת קטן שמעביר את `/api/` ל-backend.
+- ב-Railway: סביבת `production` מענף `main` וסביבת `dev` מענף `dev`, ובכל אחת שני services.
 
 ## רענון נתוני שוק (למפעיל בלבד)
 ```
-.venv\Scripts\python scripts\refresh_market_data.py
+.venv\Scripts\python backend\scripts\refresh_market_data.py
 ```
 - הסקריפט מושך את נתוני "פנסיה-נט" מ-data.gov.il, מאמת אותם ושומר snapshot חדש ב-`data/market/`.
 - `manifest.json` מתעד את המקורות, את מועד האיסוף ואת הרשומות שנפסלו.
@@ -33,7 +42,9 @@ python -m venv .venv
 - **לא כלול בגרסה זו:** כיסוי ביטוחי, קצבה חודשית ותשואות הקרנות.
 
 ## התחברות
-בכניסה הראשונה בוחרים "משתמש חדש" ויוצרים שם משתמש וסיסמה (8 תווים לפחות). אין לשים בו נתונים אמיתיים. המשתמשים נשמרים מקומית ב-`data/users.json` (לא ב-git), ואין שחזור סיסמה.
+בכניסה הראשונה בוחרים "משתמש חדש" ויוצרים שם משתמש וסיסמה (8 תווים לפחות). אין לשים בו נתונים אמיתיים. ואין שחזור סיסמה. נשמרים רק שם משתמש, מלח ו-hash של הסיסמה:
+- **ברירת מחדל:** מקומית ב-`data/users.json` (לא ב-git).
+- **עם Neon:** אם מוגדר `DATABASE_URL` (משתנה סביבה, או `.env.local` שאינו ב-git), הם נשמרים ב-Neon Postgres, בסכמה `app`. את ה-URL לא שומרים בקוד ולא מעלים ל-git. משתמשים מהקובץ המקומי אינם עוברים ל-Neon, וצריך להירשם מחדש.
 
 ## נגישות
 היעד הוא ת"י 5568 ברמה AA. הכללים והבדיקות נמצאים ב-`CLAUDE.md`. **לא בוצעה בדיקה של מורשה נגישות.**

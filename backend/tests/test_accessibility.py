@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 A11Y = pytest.mark.cat("15 נגישות")
-STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
+STATIC = Path(__file__).resolve().parents[2] / "frontend" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 MENU_JS = (STATIC / "a11y-menu.js").read_text(encoding="utf-8")
 JS = (STATIC / "app.js").read_text(encoding="utf-8")

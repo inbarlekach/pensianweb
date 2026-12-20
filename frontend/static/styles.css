@@ -315,7 +315,7 @@ details.disclosure > .body > * + * { margin-top: 12px; }
 .blk .lbl { font-size: 12px; font-weight: 600; }
 .blk.fact { border-color: var(--navy); } .blk.fact .lbl { color: var(--navy); }
 .blk.est { border-color: var(--emerald); } .blk.est .lbl { color: var(--emerald); }
-.blk.ai { border-color: var(--sky); } .blk.ai .lbl { color: var(--sky); }
+.blk.ai { border-color: var(--sky); } .blk.ai .lbl { color: var(--sky-ink); }
 .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 6px 14px; margin-top: 4px; }
 .kv .l { font-size: 12.5px; color: var(--muted); line-height: 17px; }
 .kv .num { font-size: 15px; }
