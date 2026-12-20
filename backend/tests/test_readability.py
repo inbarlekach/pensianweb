@@ -8,7 +8,7 @@ from .helpers import analyze, fund, profile, snapshot
 
 READ = pytest.mark.cat("13 תצוגה ברורה ללא ידע פנסיוני")
 CRIT = pytest.mark.critical
-STATIC = Path(__file__).resolve().parents[1] / "app" / "static"
+STATIC = Path(__file__).resolve().parents[2] / "frontend" / "static"
 
 
 def calcs(**kw):

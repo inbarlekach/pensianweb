@@ -1,4 +1,5 @@
-"""Web entry point. Run: .venv\\Scripts\\python -m uvicorn app.main:app --port 8000
+"""Backend entry point (API only; the site is served by ../frontend/server.py).
+Run from the backend folder: ..\\.venv\\Scripts\\python -m uvicorn app.main:app --port 8001
 
 Profiles entered in the chat are never stored on the server: the browser keeps them
 (sessionStorage) and sends them with each request.
@@ -12,8 +13,7 @@ from typing import Any, Optional
 
 from fastapi import Body, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
-from fastapi.responses import FileResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from . import orchestrator, rules
@@ -27,7 +27,6 @@ from .models import Profile
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
-STATIC = Path(__file__).parent / "static"
 
 app = FastAPI(title="Pension fee demo", docs_url=None, redoc_url=None, openapi_url=None)
 auth = AuthService(database_url=setting("DATABASE_URL"))
@@ -51,8 +50,8 @@ async def require_login(request: Request, call_next):
         if not user:
             return JSONResponse({"detail": "נדרשת התחברות"}, status_code=401)
     response = await call_next(request)
-    if path == "/" or path.startswith("/static/") or path.startswith("/api/"):
-        response.headers["Cache-Control"] = "no-store" if path.startswith("/api/") else "no-cache"
+    if path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
     return response
 
 
@@ -173,9 +172,6 @@ def analyze(body: Optional[dict[str, Any]] = Body(default=None)):
     return orchestrator.run(profile, _json(DATA / "assumptions.json"), manifest, snapshot, agent, date.today())
 
 
-@app.get("/")
-def index():
-    return FileResponse(STATIC / "index.html")
-
-
-app.mount("/static", StaticFiles(directory=STATIC), name="static")
+@app.get("/health")
+def health():
+    return {"status": "ok"}

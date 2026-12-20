@@ -5,7 +5,7 @@ import os
 from pathlib import Path
 from typing import Optional
 
-ENV_FILE = Path(__file__).resolve().parents[1] / ".env.local"
+ENV_FILE = Path(__file__).resolve().parents[2] / ".env.local"  # repository root, next to neon.ts
 
 
 def setting(name: str, env_file: Path = ENV_FILE) -> Optional[str]:

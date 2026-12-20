@@ -207,4 +207,4 @@ def test_corrupt_users_file_fails_loudly(env):
 def test_users_file_is_not_committed():
     """data/users.json ← ב-.gitignore"""
     from pathlib import Path
-    assert "data/users.json" in (Path(__file__).resolve().parents[1] / ".gitignore").read_text(encoding="utf-8")
+    assert "data/users.json" in (Path(__file__).resolve().parents[2] / ".gitignore").read_text(encoding="utf-8")
