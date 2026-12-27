@@ -15,6 +15,7 @@ class Profile(BaseModel):
     accumulated_balance: float = Field(ge=0)
     accumulation_fee_pct: float = Field(ge=0, lt=100)
     deposit_fee_pct: float = Field(ge=0, lt=100)
+    current_fund: Optional[str] = None  # a parent_company name from the market snapshot, set only by code
     marital_status: Optional[str] = None
     spouse_age: Optional[int] = None
     children: Optional[int] = Field(default=None, ge=0)

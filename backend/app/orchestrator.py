@@ -19,7 +19,7 @@ def field_label(key: str) -> str:
     from .intake import BY_KEY
     return BY_KEY[key].label if key in BY_KEY else key
 PROFILE_KEYS = ("age", "gross_monthly_salary", "accumulated_balance", "accumulation_fee_pct",
-                "deposit_fee_pct", "planned_retirement_age")
+                "deposit_fee_pct", "planned_retirement_age", "current_fund")
 
 
 def run(profile_raw: dict, assumptions: dict, manifest: Optional[dict], snapshot: Optional[dict],

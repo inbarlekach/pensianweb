@@ -141,7 +141,9 @@ def interview(body: dict = Body(default={})):
         state = InterviewState.model_validate(body.get("state") or {})
     except ValidationError:
         state = InterviewState()
-    turn = get_interviewer().step(state, body.get("message"))
+    _, snapshot = load_current_snapshot(DATA / "market")
+    funds = [f["parent_company"] for f in (snapshot or {}).get("funds", []) if f.get("comparable")]
+    turn = get_interviewer(funds).step(state, body.get("message"))
     return turn.model_dump(mode="json")
 
 
