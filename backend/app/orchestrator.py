@@ -7,7 +7,7 @@ from typing import Optional
 
 from pydantic import ValidationError
 
-from . import rules
+from . import rules, tools
 from .agents.base import AnalysisInput, DraftIn, FeeAnalystAgent
 from .agents.guard import GuardError, check
 from .models import Finding, Profile
@@ -117,6 +117,10 @@ def run(profile_raw: dict, assumptions: dict, manifest: Optional[dict], snapshot
                 "alternative_yearly": [round(x) for x in s.alternative_yearly],
             } for s in best.comparison.scenarios],
         }
+    # Offered only when asking for a lower fee is one of the findings.
+    message = None
+    if ro.median and any(f.finding_id == "F-negotiate" for f in findings):
+        message = tools.fund_message(ro.calcs, ro.median.fund["parent_company"], mstatus["report_period"])
     return {
         "status": status,
         "steps": steps,
@@ -130,4 +134,5 @@ def run(profile_raw: dict, assumptions: dict, manifest: Optional[dict], snapshot
         "action_plan": [{"finding_id": f.finding_id, "title": f.title, "risk": f.risk.value,
                          "value_ils": f.ranking_value_ils} for f in ranked if f.finding_id != "F-insufficient"],
         "scenarios": scenarios,
+        "fund_message": message,
     }
