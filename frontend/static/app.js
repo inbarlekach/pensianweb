@@ -344,12 +344,14 @@ function renderProfile() {
   const d = p.derived || {};
   const has = (v) => v !== null && v !== undefined && v !== "";
   const MISSING = "חסר";
-  const fam = [has(p.age) ? `גיל ${p.age}` : null,
+  // Everyone in this prototype is an employee; the age is shown on the road to retirement.
+  const fam = ["שכיר",
     has(p.marital_status) ? p.marital_status + (has(p.spouse_age) ? ` (בן/בת זוג בגיל ${p.spouse_age})` : "") : null,
     has(p.children) ? `${p.children} ילדים` : null].filter(Boolean);
-  $("#p-family").textContent = fam.join(" | ") || "פרטים אישיים לא הוזנו";
+  $("#p-family").textContent = fam.join(", ");
+  $("#p-now").textContent = has(p.age) ? `גיל ${p.age}` : MISSING;
   $("#p-ret").textContent = has(p.planned_retirement_age) ? `גיל ${p.planned_retirement_age}` : MISSING;
-  $("#p-ret-in").textContent = has(d.years_to_retirement) ? `בעוד ${d.years_to_retirement} שנים` : "";
+  $("#p-ret-in").textContent = has(d.years_to_retirement) ? `עוד ${d.years_to_retirement} שנים` : "";
   $("#p-salary").textContent = has(p.gross_monthly_salary) ? ils(p.gross_monthly_salary) : MISSING;
   $("#p-reason").textContent = p.reason || "—";
   $("#p-balance").textContent = has(p.accumulated_balance) ? ils(p.accumulated_balance) : MISSING;
@@ -366,8 +368,8 @@ function renderProfile() {
   $("#p-errors").hidden = !errs.length;
   $("#p-errors").innerHTML = errs.length ? `<span class="ms" aria-hidden="true">warning</span><div><b>חסרים נתונים או שיש בהם בעיה. הניתוח יציין זאת ולא יציג השוואה:</b><ul class="mini-list">${errs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : "";
   $("#btn-analyze").innerHTML = '<span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי';
-  $("#steps").innerHTML = ["בדיקת פרופיל", "טעינת נתוני שוק (פנסיה-נט)", "חישוב בקוד", "ניסוח ממצאים", "אימות פלט", "דירוג לפי סיכון ותועלת"]
-    .map((t) => `<li><span class="ms st" aria-hidden="true">radio_button_unchecked</span><div class="grow"><div class="t">${t}</div></div><span class="pill pill-neutral">ממתין</span></li>`).join("");
+  $("#steps").innerHTML = "";
+  $("#steps-box").hidden = true;   // the steps appear only once an analysis runs
 }
 
 const STEP_ICON = { ok: "check_circle", warning: "warning", failed: "cancel" };
@@ -382,6 +384,7 @@ async function analyze() {
   announce("הניתוח התחיל");
   err.hidden = true;
   $("#btn-to-results").hidden = true;
+  $("#steps-box").hidden = false;
   list.innerHTML = '<li class="running"><span class="ms st" aria-hidden="true">progress_activity</span><div class="grow"><div class="t">מריץ את הניתוח בשרת…</div></div></li>';
   let res;
   try {
@@ -390,6 +393,7 @@ async function analyze() {
     res = await getJSON("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
   } catch (e) {
     list.innerHTML = "";
+    $("#steps-box").hidden = true;
     err.hidden = false;
     err.innerHTML = `<span class="ms" aria-hidden="true">error</span><div><b>הניתוח לא הושלם.</b> ${esc(e.message)}. לא מוצגות תוצאות.</div>`;
     setBusy(btn, false);

@@ -228,16 +228,18 @@ def contrast(a, b):
 
 
 TEXT_PAIRS = [(fg, bg) for fg, bgs in {
-    "ink": ("surface", "canvas", "tile", "tile-2"),
-    "ink-2": ("surface", "tile"),
+    "ink": ("surface", "canvas", "tile", "tile-2", "dawn-1", "dawn-2", "coral-bg"),
+    "ink-2": ("surface", "tile", "canvas", "coral-bg"),
+    "coral-ink": ("coral-bg",),
+    "sky-ink": ("surface", "sky-bg", "tile", "coral-bg"),
+    "on-hill": ("hill-1",),
     "muted": ("surface", "canvas", "tile", "tile-2"),
-    "sky-ink": ("surface", "sky-bg", "tile"),
     "emerald": ("surface", "tile"),
     "emerald-ink": ("emerald-bg",),
     "amber-ink": ("amber-bg",),
     "danger-ink": ("danger-bg",),
 }.items() for bg in bgs]
-UI_PAIRS = [("focus", "surface"), ("focus", "canvas"), ("focus", "tile"), ("control-line", "surface")]
+UI_PAIRS = [("focus", "surface"), ("focus", "canvas"), ("focus", "tile"), ("focus", "coral-bg"), ("focus", "dawn-1"), ("control-line", "surface")]
 
 
 HIGH = {**DARK, **_tokens(':root[data-contrast="high"][data-theme]')}
