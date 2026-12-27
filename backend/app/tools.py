@@ -89,3 +89,23 @@ def fund_message(calcs: dict, median_fund: str, report_period: int) -> dict:
             "[טלפון לחזרה]",
         ]),
     }
+
+
+COIN_UNITS = (500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000, 200_000, 500_000)
+MAX_COINS, MIN_COINS = 20, 3
+
+
+def money_race(current_yearly: list[float], alternative_yearly: list[float], start_age: int) -> dict | None:
+    """The gap between two fee levels as coins that drop on the way to retirement.
+    Each coin is `unit_ils` of the gap, and drops at the first age when the gap reaches it.
+    None when the gap is too small (or negative) to show honestly."""
+    gaps = [b - a for a, b in zip(current_yearly, alternative_yearly)]
+    if not gaps or gaps[-1] < MIN_COINS * COIN_UNITS[0]:
+        return None
+    unit = next((u for u in COIN_UNITS if gaps[-1] / u < MAX_COINS + 1), COIN_UNITS[-1])
+    drops = [start_age + 1 + next(i for i, g in enumerate(gaps) if g >= k * unit)
+             for k in range(1, int(gaps[-1] // unit) + 1)]
+    if len(drops) < MIN_COINS:
+        return None
+    end_age = start_age + len(gaps)
+    return {"unit_ils": unit, "drop_ages": drops, "last_decade": sum(a > end_age - 10 for a in drops)}

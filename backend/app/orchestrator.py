@@ -115,6 +115,7 @@ def run(profile_raw: dict, assumptions: dict, manifest: Optional[dict], snapshot
                 "gap": round(s.gap_at_retirement),
                 "current_yearly": [round(x) for x in s.current_yearly],
                 "alternative_yearly": [round(x) for x in s.alternative_yearly],
+                "race": tools.money_race(s.current_yearly, s.alternative_yearly, profile.age),
             } for s in best.comparison.scenarios],
         }
     # Offered only when asking for a lower fee is one of the findings.
