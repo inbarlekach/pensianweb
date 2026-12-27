@@ -237,6 +237,8 @@ TEXT_PAIRS = [(fg, bg) for fg, bgs in {
     "amber-ink": ("amber-bg",),
     "danger-ink": ("danger-bg",),
 }.items() for bg in bgs]
+TEXT_PAIRS += [("orange-ink", "surface"), ("orange-ink", "tile"), ("orange-ink", "orange-bg"), ("ink", "orange-bg"), ("ink-2", "orange-bg"),
+               ("ink", "peach"), ("ink-2", "peach"), ("on-orange", "orange-btn"), ("on-orange", "orange-hover")]
 UI_PAIRS = [("focus", "surface"), ("focus", "canvas"), ("focus", "tile"), ("control-line", "surface")]
 
 
@@ -340,3 +342,23 @@ def test_side_tab_does_not_cover_content():
 def test_chart_can_shrink():
     """הגרף ← יכול להתכווץ, כדי שלא תהיה גלילה לצדדים בטקסט מוגדל"""
     assert ".chart-box canvas { max-width: 100% !important; }" in CSS
+
+
+# ---------------- icon font and mascot ----------------
+@A11Y
+def test_every_icon_is_in_the_local_icon_font():
+    """כל סמל שבשימוש ← קיים בגופן המקומי, אחרת מוצגת מילה באנגלית במקום סמל"""
+    available = set((STATIC / "fonts" / "icons.txt").read_text(encoding="utf-8").split())
+    used = set(re.findall(r'class="[^"]*\bms\b[^"]*"[^>]*>([a-z][a-z0-9_]+)<', HTML + JS + MENU_JS))
+    used |= set(re.findall(r'tilebtn|t\("\w+", "([a-z_]+)"', JS)) - {""}
+    used |= set(re.findall(r'"([a-z_]+)"', " ".join(re.findall(r"STEP_ICON = .*|textContent = (?:dark|done) \?.*", JS))))
+    assert used and used <= available, used - available
+
+
+@A11Y
+def test_mascot_can_be_moved_without_dragging_and_respects_motion():
+    """הסנאי ← כפתור עם שם, זז גם במקלדת, ועוצר עם 'עצירת אנימציות'"""
+    m = next(n for n in NODES if n.attrs.get("id") == "mascot")
+    assert m.tag == "button" and m.attrs.get("aria-label")
+    js = (STATIC / "mascot.js").read_text(encoding="utf-8")
+    assert "ArrowLeft" in js and 'dataset.motion === "off"' in js and "prefers-reduced-motion" in js

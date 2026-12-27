@@ -67,17 +67,19 @@ def test_what_if_rejects_bad_fees_and_names_the_field(dep, acc, field):
 
 @TOOLS
 def test_what_if_endpoint(tmp_path, monkeypatch):
-    """הנתיב ← תוצאה למחובר, ו-400 עם שם השדה או הודעה כללית כשהקלט שגוי"""
+    """הנתיב ← תוצאה למחובר, 401 בלי התחברות, ו-400 כשהקלט שגוי"""
     monkeypatch.setenv("PENSION_USERS_FILE", str(tmp_path / "users.json"))
     monkeypatch.setattr(main, "auth", AuthService())
     client = TestClient(main.app)
+    good = {"profile": IDO, "deposit_fee_pct": 1, "accumulation_fee_pct": 0.1}
+    assert client.post("/api/what-if", json=good).status_code == 401
     client.post("/api/auth/register", json={"username": "tester", "password": "x9-long-enough"})
-    ok = client.post("/api/what-if", json={"profile": IDO, "deposit_fee_pct": 1, "accumulation_fee_pct": 0.1})
+    ok = client.post("/api/what-if", json=good)
     assert ok.status_code == 200 and ok.json()["status"] == "ok"
-    bad = client.post("/api/what-if", json={"profile": IDO, "deposit_fee_pct": 9, "accumulation_fee_pct": 0.1})
+    bad = client.post("/api/what-if", json={**good, "deposit_fee_pct": 9})
     assert bad.status_code == 400 and bad.json()["field"] == "deposit_fee_pct"
     for broken in (None, "x", {}, {**IDO, "planned_retirement_age": 50, "age": 60}):
-        r = client.post("/api/what-if", json={"profile": broken, "deposit_fee_pct": 1, "accumulation_fee_pct": 0.1})
+        r = client.post("/api/what-if", json={**good, "profile": broken})
         assert r.status_code == 400 and r.json()["error"]
 
 
