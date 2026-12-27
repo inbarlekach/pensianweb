@@ -67,6 +67,22 @@ def parse_marital(text: str) -> str:
     raise ParseError("לא זיהיתי מצב משפחתי. אפשר לבחור מהאפשרויות")
 
 
+def parse_fund(text: str, funds: list[str]) -> str:
+    """Matches the answer to exactly one fund name from the market snapshot. Never guesses:
+    no match or several matches is rejected."""
+    t = " ".join((text or "").split()).casefold()
+    if len(t) < 2:
+        raise ParseError("לא זיהיתי קרן. אפשר לבחור מהרשימה")
+    for name in funds:
+        if name.casefold() == t:
+            return name
+    hits = [n for n in funds if t in n.casefold() or n.casefold().split(" פנסיה")[0] in t]
+    if len(hits) == 1:
+        return hits[0]
+    if len(hits) > 1:
+        raise ParseError("הכוונה לאחת מהקרנות האלה: " + ", ".join(hits) + ". אפשר לבחור מהרשימה")
+    raise ParseError("לא מצאתי קרן כזו ברשימת הקרנות שבנתוני השוק. אפשר לבחור מהרשימה, או לדלג")
+
 def has_partner(marital: Optional[str]) -> bool:
     return any(label == marital and partner for _, label, partner in MARITAL)
 
@@ -76,7 +92,7 @@ class FieldSpec:
     key: str
     label: str
     question: str
-    kind: str  # text | int | money | pct | marital
+    kind: str  # text | int | money | pct | marital | fund
     required: bool = True
     min: Optional[float] = None
     max: Optional[float] = None
@@ -96,6 +112,9 @@ FIELDS: list[FieldSpec] = [
     FieldSpec("accumulated_balance", "חיסכון פנסיוני שנצבר", "כמה כסף נצבר כבר בקרן הפנסיה שלך?", "money",
               min=0, max=20_000_000, unit="₪",
               help="הסכום מופיע בדוח השנתי או הרבעוני של הקרן, או באזור האישי באתר הקרן."),
+    FieldSpec("current_fund", "קרן הפנסיה", "באיזו קרן פנסיה מקיפה את/ה חוסך/ת היום?", "fund", required=False,
+              help="שם הקרן מופיע בדוח השנתי או באזור האישי באתר הקרן. הרשימה כוללת רק קרנות שיש עליהן נתוני שוק.",
+              quick=["לא יודע/ת"]),
     FieldSpec("deposit_fee_pct", "דמי ניהול מהפקדות", "כמה דמי ניהול את/ה משלם/ת מההפקדות החודשיות? (באחוזים)", "pct",
               min=0, max=6.0, unit="%",
               help="זה האחוז שהקרן גובה מכל הפקדה חודשית. מופיע בדוח השנתי של הקרן תחת 'דמי ניהול מהפקדות'. התקרה החוקית היא 6%.",
@@ -120,11 +139,13 @@ BY_KEY = {f.key: f for f in FIELDS}
 NUMERIC_KEYS = {f.key for f in FIELDS if f.kind in ("int", "money", "pct")}
 
 
-def parse_answer(spec: FieldSpec, text: str, answers: dict) -> Any:
+def parse_answer(spec: FieldSpec, text: str, answers: dict, funds: Optional[list[str]] = None) -> Any:
     """Returns the parsed value or raises ParseError with a user-facing reason."""
     text = (text or "").strip()
     if not text:
         raise ParseError("לא התקבלה תשובה")
+    if spec.kind == "fund":
+        return parse_fund(text, funds or [])
     if spec.kind == "text":
         if len(text) > 200:
             raise ParseError("התשובה ארוכה מדי (עד 200 תווים)")
@@ -176,7 +197,6 @@ def build_profile(answers: dict, missing: list[str]) -> dict:
     p["reason"] = p["reason"] or "בדיקת דמי הניהול בקרן הפנסיה"
     if not has_partner(p.get("marital_status")):
         p["spouse_age"] = None
-    p["current_fund"] = None
     p["insurance"] = {"status": "not_collected",
                       "note": "פרטי הכיסוי הביטוחי לא נאספו בשיחה. הם יתווספו בשלב הבא ואינם מנותחים בגרסה זו."}
     p["_meta"] = {"kind": "user_entered", "missing": list(missing),

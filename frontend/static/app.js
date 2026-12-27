@@ -357,6 +357,9 @@ function renderProfile() {
   $("#p-deposit-note").textContent = has(d.contribution_rate) ? `${(d.contribution_rate * 100).toFixed(1)}% מהשכר (עובד + מעביד + פיצויים)` : "";
   $("#p-acc").textContent = has(p.accumulation_fee_pct) ? pct(p.accumulation_fee_pct) : MISSING;
   $("#p-dep").textContent = has(p.deposit_fee_pct) ? pct(p.deposit_fee_pct) : MISSING;
+  $("#p-fund").textContent = has(p.current_fund)
+    ? `קרן נוכחית: ${p.current_fund}. נבחרה בשיחה ולא אומתה. היא משמשת להשוואה לממוצע שנגבה בקרן הזו.`
+    : "קרן נוכחית: לא הוגדרה בפרופיל. המערכת אינה משייכת את הפרופיל לקרן מסוימת.";
   $("#p-insurance").textContent = p.insurance?.note ?? "";
   $("#p-source").textContent = state.source === "chat" ? "הוזן בשיחה – לא אומת" : "נתוני הדגמה – פרופיל פיקטיבי";
   const errs = p.validation_errors || [];
@@ -577,7 +580,9 @@ const SHEETS = {
     const fund = (res.findings.find((f) => f.finding_id === "F-switch-1")?.title || "").replace(/^לבחון מעבר ל/, "");
     const delta = (cur, alt) => `${Math.round(((alt - cur) / cur) * 100)}%`;
     openSheet("איך אני מול השוק?", `
-      <p>השוואנו את דמי הניהול שלך ל${term("market_average", "ממוצע שנגבה בפועל")} ב-${m.context?.funds_compared ?? "—"} ${term("comprehensive_fund", "קרנות פנסיה מקיפות")}.</p>
+      <p>השוואנו את דמי הניהול שלך ל${term("market_average", "ממוצע שנגבה בפועל")} ב-${m.context?.funds_compared ?? "—"} ${term("comprehensive_fund", "קרנות פנסיה מקיפות")}${m.context?.current_fund ? " נוספות" : ""}.</p>
+      ${m.context?.current_fund ? `<div class="note"><span class="ms sky" aria-hidden="true">account_balance</span><div><b>הקרן שלך, ${esc(m.context.current_fund)}:</b> הממוצע שנגבה בה הוא ${N(pct(m.context.current_fund_deposit_fee))} מההפקדות ו-${N(pct(m.context.current_fund_accumulation_fee))} מהצבירה. היא לא נכללת ברשימת החלופות.</div></div>` : ""}
+      ${m.context?.current_fund_note ? `<div class="note"><span class="ms" aria-hidden="true">info</span><div>${esc(m.context.current_fund_note)}</div></div>` : ""}
       <div class="matrix">
         <div class="mcol"><div class="h">מה שאתה משלם <span class="dot"></span></div>
           <div class="mval"><div class="l">מצבירה</div><div class="v">${N(pct(p.accumulation_fee_pct))}</div></div>
