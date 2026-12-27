@@ -1,0 +1,91 @@
+"""Small tools around the report: "what if" and a ready message to the fund.
+Same rule as everywhere: every number comes from code, and text only quotes those numbers."""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+from pydantic import ValidationError
+
+from . import rules
+from .calc.fees import FeeTerms
+from .calc.scenarios import compare
+from .models import Profile
+
+SCENARIOS = ("conservative", "central", "optimistic")
+FEE_FIELDS = {"deposit_fee_pct": ("deposit", "דמי ניהול מהפקדות"),
+              "accumulation_fee_pct": ("accumulation", "דמי ניהול מצבירה")}
+
+
+class ToolError(ValueError):
+    def __init__(self, message: str, field: str | None = None):
+        super().__init__(message)
+        self.message, self.field = message, field
+
+
+def _fee(raw: Any, field: str, cap: float) -> float:
+    label = FEE_FIELDS[field][1]
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not math.isfinite(raw):
+        raise ToolError(f"{label}: יש להזין מספר.", field)
+    if not 0 <= raw <= cap:
+        raise ToolError(f"{label}: יש להזין מספר בין 0 ל-{cap:g}.", field)
+    return float(raw)
+
+
+def what_if(profile_raw: Any, deposit_fee_pct: Any, accumulation_fee_pct: Any, assumptions: dict) -> dict:
+    """The user's own profile with other fees. Needs no market data. A negative gap means worse terms."""
+    caps = {k: assumptions["legal_fee_caps_pct"][k] for k in ("deposit", "accumulation")}
+    try:
+        p = Profile.model_validate(profile_raw)
+    except ValidationError:
+        raise ToolError("נתוני הפרופיל חסרים או לא תקינים.")
+    problems = rules.check_profile(p, caps)
+    if problems:
+        raise ToolError("נתוני הפרופיל אינם עקביים: " + "; ".join(problems))
+    terms = FeeTerms(_fee(deposit_fee_pct, "deposit_fee_pct", caps["deposit"]),
+                     _fee(accumulation_fee_pct, "accumulation_fee_pct", caps["accumulation"]))
+    c = compare(age=p.age, retirement_age=p.planned_retirement_age, salary=p.gross_monthly_salary,
+                balance=p.accumulated_balance, contribution_rate=assumptions["contribution_rate"]["value"],
+                salary_growth=assumptions["salary_growth_real_annual"]["value"],
+                scenario_returns={k: assumptions["scenarios"][k]["annual_real_return"] for k in SCENARIOS},
+                current=FeeTerms(p.deposit_fee_pct, p.accumulation_fee_pct), alternative=terms)
+    return {
+        "status": "ok",
+        "retirement_age": p.planned_retirement_age,
+        "terms": {"deposit_fee_pct": terms.deposit_fee_pct, "accumulation_fee_pct": terms.accumulation_fee_pct},
+        "first_year_saving": round(c.first_year_fee_saving),
+        "scenarios": [{"scenario": s.scenario, "label": assumptions["scenarios"][s.scenario]["label"],
+                       "annual_real_return": s.annual_return, "current_final": round(s.current_final),
+                       "what_if_final": round(s.alternative_final), "gap": round(s.gap_at_retirement)}
+                      for s in c.scenarios],
+    }
+
+
+def fund_message(calcs: dict, median_fund: str, report_period: int) -> dict:
+    """A request to the current fund, quoting only the user's fees and the published average.
+    No savings estimate: it rests on our assumptions, and the fund has no reason to accept them."""
+    pct = lambda k: f"{calcs[k].value:.2f}%"
+    year, month = divmod(report_period, 100)
+    return {
+        "subject": "בקשה להפחתת דמי ניהול בקרן הפנסיה",
+        "body": "\n".join([
+            "שלום,",
+            "",
+            "אני עמית/ה בקרן הפנסיה שלכם, ומבקש/ת לבדוק הפחתה של דמי הניהול שלי.",
+            "",
+            "דמי הניהול שלי היום:",
+            f"• מהצבירה: {pct('cur_acc')} לשנה",
+            f"• מההפקדות: {pct('cur_dep')} מכל הפקדה",
+            "",
+            f"לפי נתוני פנסיה-נט של רשות שוק ההון (תקופת דיווח {month:02d}/{year}), "
+            f"הממוצע שנגבה בפועל ב{median_fund} הוא {pct('median_acc')} מהצבירה ו-{pct('median_dep')} מההפקדות.",
+            "",
+            "אשמח לקבל בכתב:",
+            "• הצעה לדמי ניהול נמוכים יותר, ברמה דומה",
+            "• לכמה זמן ההצעה תקפה, ומה יקרה כשהיא תסתיים",
+            "",
+            "תודה,",
+            "[שם מלא]",
+            "[טלפון לחזרה]",
+        ]),
+    }
