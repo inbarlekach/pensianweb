@@ -16,7 +16,8 @@
 - התקנה: `.venv\Scripts\python -m pip install -r requirements.txt`
 - בדיקות: `.venv\Scripts\python -m pytest -q`
 - שני שרתים: backend (`.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --port 8001`) ו-frontend (`.venv\Scripts\python -m uvicorn server:app --app-dir frontend --port 8000`). ב-`.claude/launch.json`: `pension-backend` ו-`pension-demo`, וצריך להריץ את שניהם.
-- רענון נתוני שוק (למפעיל בלבד, לא דרך ה-Web): `.venv\Scripts\python backend\scripts\refresh_market_data.py`
+- רענון נתוני שוק ידני (למפעיל בלבד, לא דרך ה-Web): `.venv\Scripts\python backend\scripts\refresh_market_data.py`
+- **רענון אוטומטי כל בוקר** (`app/scheduler.py`): משימת רקע בתוך ה-backend, **כבויה כברירת מחדל** ומופעלת רק עם `PENSION_AUTO_REFRESH=1` (מוגדר ב-Railway בשתי הסביבות, לא מקומית, כדי שהרצה מקומית לא תשכתב את ה-snapshot שב-git). רצה ב-04:00 UTC (06:00 או 07:00 בישראל, ניתן לשינוי ב-`PENSION_REFRESH_HOUR_UTC`), וגם בהפעלה אם האיסוף המוצלח האחרון ישן מ-20 שעות. משתמשת באותה פונקציית `refresh` של הסקריפט: בכשל ה-snapshot הקודם נשאר וה-manifest מסומן `failed`. נשמרים 10 קבצי snapshot אחרונים. הנתונים נכתבים לדיסק הזמני של ה-backend, ולכן פריסה חדשה חוזרת ל-snapshot שב-git עד האיסוף הבא.
 
 ## מבנה
 שתי תיקיות, וכל אחת היא service נפרד ב-Railway:
