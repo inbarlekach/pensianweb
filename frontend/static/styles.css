@@ -779,3 +779,55 @@ dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
   :root[data-text] .scen-kpis .num, :root[data-spacing] .scen-kpis .num { font-size: 17px; }
   :root[data-text] .seg button, :root[data-spacing] .seg button { padding-inline: 2px; min-width: 0; letter-spacing: 0 !important; }
 }
+
+/* ---------------- the money race (race.js) ---------------- */
+:root { --race-sky: #ffe7d3; --race-hill: #f9d2ae; --race-grass: #a9b86a; --race-soil: #8a5a34; }
+:root[data-theme="dark"] { --race-sky: #33241b; --race-hill: #48301f; --race-grass: #66743a; --race-soil: #4a2f1c; }
+:root[data-contrast="high"][data-theme] { --race-sky: #000000; --race-hill: #000000; --race-grass: #ffffff; --race-soil: #000000; }
+@media (min-width: 1000px) { dialog.sheet:has(.race) { width: 940px; } }
+.race > * + * { margin-top: 14px; }
+.race-key { display: flex; align-items: center; gap: 10px; margin: 0; }
+.race-key svg { width: 26px; height: 26px; flex: none; }
+.race-scene { position: relative; overflow: hidden; border-radius: 24px; background: radial-gradient(70% 42% at 18% 46%, var(--race-hill) 99%, transparent), radial-gradient(80% 36% at 88% 48%, var(--race-hill) 99%, transparent), linear-gradient(transparent 46%, var(--race-hill) 46%), var(--race-sky); padding: 14px 0 10px; --run: 118px; --hut: 26px; }
+.race-age { text-align: center; font-size: 17px; line-height: 40px; color: var(--ink); }
+.race-age b { font-size: 36px; font-variant-numeric: tabular-nums; }
+.lane + .lane { margin-top: 12px; }
+.lane-top { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; padding: 0 18px; color: var(--ink); }
+.lane-top b { font-weight: 600; margin-inline-end: 8px; }
+.lane-top div span { color: var(--ink-2); font-size: 14px; }
+.lane-sum { font-size: 24px; line-height: 32px; }
+.track { position: relative; height: 104px; border-bottom: 20px solid var(--race-soil); }
+.track::after { content: ""; position: absolute; inset-inline: 0; bottom: -7px; height: 8px; background: var(--race-grass); }
+.runner { position: absolute; z-index: 2; bottom: -5px; width: var(--run); inset-inline-start: calc(var(--at, 0) * (100% - var(--run) - var(--hut)) + 10px); }
+.runner svg { display: block; width: 100%; height: auto; overflow: visible; }
+.race.running .bob { animation: race-bob .42s ease-in-out infinite; transform-origin: 40% 100%; }
+.race.running .mine .bob { animation-delay: -.2s; }
+.race.done .low .bob { animation: m-hop .55s ease-out 3; }
+@keyframes race-bob { 0%, 100% { transform: rotate(3deg); } 50% { transform: translateY(-9px) rotate(-4deg); } }
+/* a coin lies where the hole in the sack was at that age */
+.coin { position: absolute; z-index: 1; width: 24px; height: 24px; bottom: calc(-6px + var(--up) * 20px); inset-inline-start: calc(var(--p) * (100% - var(--run) - var(--hut)) + 10px); }
+.coin svg { display: block; width: 100%; height: 100%; }
+.race.running .coin svg { animation: race-drop .6s cubic-bezier(.4, 0, .7, 1); }
+@keyframes race-drop { 0% { transform: translateY(-34px) rotate(-70deg); } 60% { transform: none; } 78% { transform: translateY(-10px) rotate(14deg); } 100% { transform: none; } }
+.axis { position: relative; height: 26px; margin-top: 4px; color: var(--ink); font-size: 14px; font-variant-numeric: tabular-nums; }
+.axis span { position: absolute; inset-inline-start: calc(var(--p) * (100% - var(--run) - var(--hut)) + 10px); width: 24px; text-align: center; }
+.axis .edge { font-weight: 700; }
+.race-end p { margin: 0; color: var(--ink); }
+.race-end .race-big { font-size: 28px; line-height: 38px; font-weight: 700; color: var(--orange-ink); }
+.race-end .race-txt { min-height: 28px; }
+.race-ctl { display: flex; flex-wrap: wrap; gap: 10px; }
+.race-ctl .btn[hidden] { display: none; }
+.drops i { position: absolute; z-index: 3; bottom: 26px; inset-inline-start: max(4px, calc(var(--p) * (100% - var(--run) - var(--hut)) - 84px)); font-style: normal; font-weight: 700; font-size: 17px; white-space: nowrap; color: var(--ink); opacity: 0; }
+.race.running .drops i { animation: race-minus 1.2s ease-out; }
+@keyframes race-minus { 0% { opacity: 0; transform: translateY(8px); } 20%, 65% { opacity: 1; } 100% { opacity: 0; transform: translateY(-22px); } }
+@media (max-width: 640px) {
+  .race-scene { --run: 84px; --hut: 12px; }
+  .track { height: 78px; }
+  .drops i { bottom: 10px; font-size: 15px; }
+  .coin { width: 16px; height: 16px; bottom: calc(-6px + var(--up) * 14px); }
+  .axis span { width: 15px; font-size: 13px; }
+  .axis span:not(.edge):nth-child(even) { display: none; }
+  .lane-top { padding: 0 12px; }
+  .lane-sum { font-size: 20px; }
+}
+:root[data-contrast="high"][data-theme] .race-scene { border: 1px solid #ffffff; }
