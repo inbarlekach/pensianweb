@@ -38,7 +38,19 @@ class TemplateAgent(FeeAnalystAgent):
                                  f"אילו קיבלת תנאים כאלה, היית חוסך כ-{ils(c['median_y1'])} בשנה הראשונה, "
                                  f"והצבירה בפרישה הייתה גבוהה בכ-{ils(c['median_gap_central'])} בתרחיש המרכזי "
                                  f"(בין {ils(c['median_gap_conservative'])} ל-{ils(c['median_gap_optimistic'])} בתרחישים האחרים)."),
-                    next_step="לפנות לקרן הפנסיה (או למחלקת משאבי אנוש) ולבקש הצעה מעודכנת לדמי ניהול. זו פעולה ללא סיכון: אין בה מעבר קרן ואין בה שינוי בכיסוי הביטוחי."))
+                    next_step=((f"לפנות ל{f['own_fund']} ולבקש הצעה מעודכנת לדמי ניהול. " if f.get("own_fund") else "לפנות לקרן הפנסיה (או למחלקת משאבי אנוש) ולבקש הצעה מעודכנת לדמי ניהול. ")
+                               + "זו פעולה ללא סיכון: אין בה מעבר קרן ואין בה שינוי בכיסוי הביטוחי.")))
+            elif d.kind == "fee_above_own_fund_avg":
+                out.append(WordedFinding(
+                    finding_id=d.finding_id,
+                    title=f"אתה משלם יותר מהממוצע שנגבה ב{f['fund']}",
+                    finding=(f"הממוצע שנגבה בפועל ב{f['fund']} הוא {pct(c['own_dep'])} מההפקדות ו-{pct(c['own_acc'])} מהצבירה. "
+                             f"אתה משלם {pct(c['cur_dep'])} מההפקדות ו-{pct(c['cur_acc'])} מהצבירה."),
+                    explanation=(f"אילו שילמת את הממוצע של הקרן שלך, היית חוסך כ-{ils(c['own_y1'])} בשנה הראשונה, "
+                                 f"והצבירה בפרישה הייתה גבוהה בכ-{ils(c['own_gap_central'])} בתרחיש המרכזי "
+                                 f"(בין {ils(c['own_gap_conservative'])} ל-{ils(c['own_gap_optimistic'])} בתרחישים האחרים). "
+                                 "זה ממוצע שנגבה מכלל העמיתים בקרן, ולא בהכרח מה שמגיע לך."),
+                    next_step=f"לפנות ל{f['fund']} ולשאול מדוע דמי הניהול שלך גבוהים מהממוצע שלה, ולבקש הפחתה. זו פעולה ללא סיכון: אין בה מעבר קרן ואין בה שינוי בכיסוי הביטוחי."))
             elif d.kind == "verify_fees":
                 out.append(WordedFinding(
                     finding_id=d.finding_id,

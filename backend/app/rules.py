@@ -140,7 +140,13 @@ def build(profile: Profile, assumptions: dict, snapshot: dict, mstatus: dict,
             limitations=mstatus["messages"]))
         return out
 
-    funds = [f for f in snapshot["funds"] if f.get("comparable")]
+    market_funds = [f for f in snapshot["funds"] if f.get("comparable")]
+    # The user's own fund (chosen from the snapshot's fund list, never guessed) is not an
+    # alternative to itself. It stays in the market statistics. Looked up by exact name.
+    own = next((f for f in market_funds if f["parent_company"] == profile.current_fund), None) if profile.current_fund else None
+    funds = [f for f in market_funds if f is not own] or market_funds
+    if own is not None and funds is market_funds:
+        own = None  # the only comparable fund is the user's own: nothing to compare against
     kw = dict(age=profile.age, retirement_age=profile.planned_retirement_age,
               salary=profile.gross_monthly_salary, balance=profile.accumulated_balance,
               contribution_rate=rate, salary_growth=growth, scenario_returns=scen)
@@ -169,10 +175,14 @@ def build(profile: Profile, assumptions: dict, snapshot: dict, mstatus: dict,
         "verdict": verdict,
         "funds_cheaper_than_you": cheaper,
         "funds_compared": len(alts),
-        "deposit_fee_median": statistics.median(f["deposit_fee_pct"] for f in funds),
-        "accumulation_fee_median": statistics.median(f["accumulation_fee_pct"] for f in funds),
-        "deposit_fee_range": [min(f["deposit_fee_pct"] for f in funds), max(f["deposit_fee_pct"] for f in funds)],
-        "accumulation_fee_range": [min(f["accumulation_fee_pct"] for f in funds), max(f["accumulation_fee_pct"] for f in funds)],
+        "deposit_fee_median": statistics.median(f["deposit_fee_pct"] for f in market_funds),
+        "accumulation_fee_median": statistics.median(f["accumulation_fee_pct"] for f in market_funds),
+        "deposit_fee_range": [min(f["deposit_fee_pct"] for f in market_funds), max(f["deposit_fee_pct"] for f in market_funds)],
+        "accumulation_fee_range": [min(f["accumulation_fee_pct"] for f in market_funds), max(f["accumulation_fee_pct"] for f in market_funds)],
+        "current_fund": own["parent_company"] if own else None,
+        "current_fund_in_market": own is not None if profile.current_fund else None,
+        "current_fund_deposit_fee": own["deposit_fee_pct"] if own else None,
+        "current_fund_accumulation_fee": own["accumulation_fee_pct"] if own else None,
         "costlier_than_all": above_all,
         "report_period": mstatus["report_period"],
     }
@@ -215,9 +225,28 @@ def build(profile: Profile, assumptions: dict, snapshot: dict, mstatus: dict,
         register(a, f"alt{i}")
     register(med, "median")
 
+    own_draft = None
+    if own is not None:
+        own_alt = Alternative("own", own, FeeTerms(own["deposit_fee_pct"], own["accumulation_fee_pct"]),
+                              compare(current=current, alternative=FeeTerms(own["deposit_fee_pct"], own["accumulation_fee_pct"]), **kw))
+        register(own_alt, "own")
+        if own_alt.comparison.first_year_fee_saving >= threshold:
+            own_draft = FindingDraft(
+                finding_id="F-own-fund", kind="fee_above_own_fund_avg", certainty=Certainty.INDICATION, risk=Risk.LOW,
+                calc_refs=["cur_dep", "cur_acc", "own_dep", "own_acc", "own_y1",
+                           "own_gap_conservative", "own_gap_central", "own_gap_optimistic"],
+                source_refs=[source_id], facts={"fund": own["parent_company"]}, assumptions=common_assumptions,
+                limitations=[avg_limit, "ייתכן שהתנאים שלך שונים מהממוצע מסיבות שאינן ידועות לנו, למשל הנחה שנתנו לך או הסכם שכר."],
+                ranking_value_ils=_r(own_alt.comparison.by_name("central").gap_at_retirement))
+    elif profile.current_fund:
+        out.market_context["current_fund_note"] = "הקרן שבחרת לא נמצאת בנתוני ההשוואה, ולכן לא ניתן להשוות לממוצע שלה."
+
     best = out.alternatives[0]
     best_y1 = best.comparison.first_year_fee_saving
     if best_y1 < threshold:
+        if own_draft:
+            out.drafts.append(own_draft)
+            return out
         out.drafts.append(FindingDraft(
             finding_id="F-no-gap", kind="no_material_gap", certainty=Certainty.INDICATION, risk=Risk.LOW,
             calc_refs=["cur_dep", "cur_acc", "alt1_y1"], source_refs=[source_id],
@@ -233,10 +262,12 @@ def build(profile: Profile, assumptions: dict, snapshot: dict, mstatus: dict,
                    "median_gap_conservative", "median_gap_central", "median_gap_optimistic"],
         source_refs=src,
         facts={"median_fund": med.fund["parent_company"], "costlier_than_all": above_all,
-               "funds_compared": len(alts)},
+               "funds_compared": len(alts), "own_fund": own["parent_company"] if own else None},
         assumptions=common_assumptions,
         limitations=[avg_limit, "לא ידוע אם הקרן הנוכחית שלך תסכים להפחתה."],
         ranking_value_ils=_r(med.comparison.by_name("central").gap_at_retirement)))
+    if own_draft:
+        out.drafts.append(own_draft)
     out.drafts.append(FindingDraft(
         finding_id="F-verify", kind="verify_fees", certainty=Certainty.INDICATION, risk=Risk.LOW,
         calc_refs=["cur_dep", "cur_acc"], source_refs=[],
