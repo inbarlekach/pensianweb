@@ -1,9 +1,9 @@
 # דוח מקרי בדיקה
 
-נוצר אוטומטית: 2026-12-27 10:53. הקובץ נכתב מחדש בכל ריצה של pytest.
+נוצר אוטומטית: 2026-12-27 11:10. הקובץ נכתב מחדש בכל ריצה של pytest.
 
-- **סה"כ מקרים:** 345 · **עברו:** 345 · **נכשלו:** 0
-- **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 78 מקרים קריטיים
+- **סה"כ מקרים:** 362 · **עברו:** 362 · **נכשלו:** 0
+- **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 79 מקרים קריטיים
 - **התראות שווא** (נוצרה הזדמנות במקרה שבו אין לצפות לה): 0 מתוך 4 מקרי ביקורת (0%)
 
 > **מגבלה:** הצלחה במקרי הבדיקה מראה שהמערכת מתנהגת כמצופה במקרים שהוגדרו. אין בה הוכחה לשיעור דיוק בעולם האמיתי.
@@ -18,7 +18,7 @@
 | 03 רגישות לשינויי קלט | 10 | 10 |
 | 04 נתונים חסרים | 10 | 10 |
 | 05 נתונים לא עקביים | 8 | 8 |
-| 06 כשלים באיסוף נתונים | 8 | 8 |
+| 06 כשלים באיסוף נתונים | 25 | 25 |
 | 07 מקרי קצה וקלט לא תקין | 13 | 13 |
 | 08 מקורות לא מעודכנים | 7 | 7 |
 | 09 זכאות לא ניתנת לאימות | 5 | 5 |
@@ -130,6 +130,23 @@
 
 | מקרה | תיאור (קלט ← תוצאה צפויה) | תוצאה בפועל |
 |---|---|---|
+| `test_seconds_until_next_run[now0-1]` | השעה הבאה להרצה ← היום לפני 04:00 UTC, אחרת מחר | ✅ עבר |
+| `test_seconds_until_next_run[now1-23]` | השעה הבאה להרצה ← היום לפני 04:00 UTC, אחרת מחר | ✅ עבר |
+| `test_seconds_until_next_run[now2-24]` | השעה הבאה להרצה ← היום לפני 04:00 UTC, אחרת מחר | ✅ עבר |
+| `test_off_by_default_and_env_switches_it_on` | בלי משתנה סביבה ← כבוי (הרצה מקומית לא משכתבת את ה-snapshot). עם PENSION_AUTO_REFRESH=1 ← פועל | ✅ עבר |
+| `test_run_hour_falls_back_on_bad_value[None-4]` | שעה לא חוקית ← חוזרים לברירת המחדל 04:00 UTC | ✅ עבר |
+| `test_run_hour_falls_back_on_bad_value[6-6]` | שעה לא חוקית ← חוזרים לברירת המחדל 04:00 UTC | ✅ עבר |
+| `test_run_hour_falls_back_on_bad_value[0-0]` | שעה לא חוקית ← חוזרים לברירת המחדל 04:00 UTC | ✅ עבר |
+| `test_run_hour_falls_back_on_bad_value[24-4]` | שעה לא חוקית ← חוזרים לברירת המחדל 04:00 UTC | ✅ עבר |
+| `test_run_hour_falls_back_on_bad_value[-1-4]` | שעה לא חוקית ← חוזרים לברירת המחדל 04:00 UTC | ✅ עבר |
+| `test_run_hour_falls_back_on_bad_value[\u05d1\u05d5\u05e7\u05e8-4]` | שעה לא חוקית ← חוזרים לברירת המחדל 04:00 UTC | ✅ עבר |
+| `test_collects_when_there_is_no_previous_success` | אין איסוף מוצלח קודם ← מבצעים איסוף | ✅ עבר |
+| `test_skips_when_collected_recently` | איסוף מוצלח לפני פחות מ-20 שעות (למשל הפעלה מחדש אחרי פריסה) ← לא אוספים שוב | ✅ עבר |
+| `test_collects_when_last_success_is_old` | איסוף מוצלח אחרון לפני יותר מיום ← אוספים. כישלון אחרון לא נחשב הצלחה | ✅ עבר |
+| `test_failed_collection_keeps_previous_snapshot` 🔒 | השרת של data.gov.il נכשל ← ה-snapshot הקודם נשאר, ה-manifest מסומן failed, ולא מוחקים כלום | ✅ עבר |
+| `test_prune_keeps_newest_and_the_current_snapshot` | 15 קבצי snapshot ← נשארים 10 החדשים, וה-snapshot הנוכחי לעולם לא נמחק | ✅ עבר |
+| `test_loop_runs_at_start_then_daily_and_survives_a_crash` | הלולאה: איסוף בהפעלה, איסוף יומי, וקריסה באיסוף אחד לא עוצרת את הלולאה | ✅ עבר |
+| `test_app_does_not_start_scheduler_by_default` | הפעלת האפליקציה בלי PENSION_AUTO_REFRESH ← לא נוצרת משימת רקע | ✅ עבר |
 | `test_success_writes_snapshot` 🔒 | תשובה תקינה ← נוצרים snapshot ו-manifest, נכללות 2 קרנות מקיפות בלבד | ✅ עבר |
 | `test_http_500_keeps_previous_snapshot` 🔒 | רענון מוצלח ואחריו HTTP 500 ← ה-snapshot הקודם נשאר, הניסיון מסומן failed | ✅ עבר |
 | `test_timeout_fails` | Timeout ברשת ← failed, אין snapshot | ✅ עבר |
@@ -257,10 +274,10 @@
 | `test_wrong_password_and_unknown_user_look_the_same` 🔒 | סיסמה שגויה ומשתמש לא קיים ← אותה הודעה ואותו קוד | ✅ עבר |
 | `test_login_after_logout_is_case_insensitive_on_username` | התחברות עם אותיות גדולות בשם המשתמש ← מצליחה | ✅ עבר |
 | `test_duplicate_username_rejected` | שם משתמש תפוס ← 409 והשדה מסומן | ✅ עבר |
-| `test_invalid_registration_names_the_field[ab-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[has space-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[<script>-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[ab-ZAMgsDovaP6GpzWO-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[has space-ZAMgsDovaP6GpzWO-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[<script>-ZAMgsDovaP6GpzWO-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[-ZAMgsDovaP6GpzWO-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-1234567-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[longname1-longname1-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |

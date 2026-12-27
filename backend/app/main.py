@@ -6,7 +6,9 @@ Profiles entered in the chat are never stored on the server: the browser keeps t
 """
 from __future__ import annotations
 
+import asyncio
 import json
+from contextlib import asynccontextmanager
 from datetime import date
 from pathlib import Path
 from typing import Any, Optional
@@ -16,7 +18,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import orchestrator, rules, tools
+from . import orchestrator, rules, scheduler, tools
 from .agents import get_agent
 from .auth import COOKIE_NAME, SESSION_SECONDS, AuthError, AuthService
 from .agents.interviewer import InterviewState, get_interviewer
@@ -28,7 +30,21 @@ from .models import Profile
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data"
 
-app = FastAPI(title="Pension fee demo", docs_url=None, redoc_url=None, openapi_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Starts the daily market-data refresh when PENSION_AUTO_REFRESH is on (off by default)."""
+    task = None
+    if scheduler.enabled():
+        from scripts.refresh_market_data import refresh   # operator script, also used by the scheduler
+        task = asyncio.create_task(scheduler.run_forever(DATA / "market", refresh, scheduler.run_hour()))
+    try:
+        yield
+    finally:
+        if task:
+            task.cancel()
+
+
+app = FastAPI(title="Pension fee demo", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
 auth = AuthService(database_url=setting("DATABASE_URL"))
 
 

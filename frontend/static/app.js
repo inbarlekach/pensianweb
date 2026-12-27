@@ -195,14 +195,14 @@ async function connect() {
   if (isBusy(btn)) return;
   setBusy(btn, true);
   announce("טוען נתוני הדגמה");
-  btn.innerHTML = '<span class="ms" aria-hidden="true">progress_activity</span> טוען…';
+  btn.innerHTML = 'טוען… <span class="ms" aria-hidden="true">progress_activity</span>';
   const t0 = Date.now();
   let demo;
   try {
     [demo, state.sources] = await Promise.all([getJSON("/api/profile"), getJSON("/api/sources")]);
   } catch (e) {
     setBusy(btn, false);
-    btn.innerHTML = '<span class="ms" aria-hidden="true">sync</span> נסה שוב';
+    btn.innerHTML = 'נסה שוב <span class="ms" aria-hidden="true">sync</span>';
     setStatus("profile", false, null, "נכשל", "pill-danger");
     announce("טעינת נתוני ההדגמה נכשלה. אפשר לנסות שוב.");
     return;
@@ -221,7 +221,7 @@ async function connect() {
     setStatus("market", false, "נתוני שוק: לא נמצא מאגר מקומי", "חסר", "pill-danger");
   }
   setBusy(btn, false);
-  btn.innerHTML = '<span class="ms" aria-hidden="true">check</span> נטען – לטעינה מחדש לחץ שוב';
+  btn.innerHTML = 'נטען – לטעינה מחדש לחץ שוב <span class="ms" aria-hidden="true">check</span>';
   await applyProfile(demo, "demo");
 }
 
