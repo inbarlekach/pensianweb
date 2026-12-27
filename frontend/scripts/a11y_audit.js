@@ -45,8 +45,10 @@
     go("profile"); await run(`${t}:profile`);
     if (!state.result) { document.querySelector("#btn-analyze").click(); await sleep(4500); }
     go("results"); await run(`${t}:results`);
-    for (const k of ["paying", "market", "future", "steps", "facts", "sources", "glossary", "accessibility"]) {
-      SHEETS[k](); await sleep(500); await run(`${t}:window-${k}`);
+    for (const k of ["paying", "market", "future", "whatif", "message", "steps", "facts", "sources", "glossary", "accessibility"]) {
+      SHEETS[k](); await sleep(500);
+      if (k === "whatif") { document.querySelector("#wi-submit").click(); await sleep(700); }
+      await run(`${t}:window-${k}`);
       document.querySelector("#sheet").close();
     }
     go("survey"); await run(`${t}:survey`);
@@ -60,7 +62,7 @@
   for (const k of ["contrast", "links", "headings"]) opt(k);
   for (const s of ["entry", "profile", "results", "survey"]) { go(s); await run(`high-contrast:${s}`); }
   go("results");
-  for (const k of ["paying", "market", "future", "steps", "facts", "sources", "accessibility"]) { SHEETS[k](); await run(`high-contrast:window-${k}`); document.querySelector("#sheet").close(); }
+  for (const k of ["paying", "market", "future", "whatif", "message", "steps", "facts", "sources", "accessibility"]) { SHEETS[k](); await run(`high-contrast:window-${k}`); document.querySelector("#sheet").close(); }
   document.querySelector("#a11y-open").click(); await run("high-contrast:a11y-menu"); document.querySelector("#a11y-menu").close();
   document.querySelector("#a11y-reset").click();
   if (saved) localStorage.setItem("pension-a11y", saved);

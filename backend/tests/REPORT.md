@@ -1,9 +1,9 @@
 # דוח מקרי בדיקה
 
-נוצר אוטומטית: 2026-12-20 11:17. הקובץ נכתב מחדש בכל ריצה של pytest.
+נוצר אוטומטית: 2026-12-27 10:53. הקובץ נכתב מחדש בכל ריצה של pytest.
 
-- **סה"כ מקרים:** 272 · **עברו:** 272 · **נכשלו:** 0
-- **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 71 מקרים קריטיים
+- **סה"כ מקרים:** 345 · **עברו:** 345 · **נכשלו:** 0
+- **טעויות שקטות** (כשל במקרה שבודק שדה קריטי): 0 מתוך 78 מקרים קריטיים
 - **התראות שווא** (נוצרה הזדמנות במקרה שבו אין לצפות לה): 0 מתוך 4 מקרי ביקורת (0%)
 
 > **מגבלה:** הצלחה במקרי הבדיקה מראה שהמערכת מתנהגת כמצופה במקרים שהוגדרו. אין בה הוכחה לשיעור דיוק בעולם האמיתי.
@@ -25,9 +25,11 @@
 | 10 אין השוואה אמינה | 5 | 5 |
 | 11 ראיון ובניית פרופיל | 24 | 24 |
 | 13 תצוגה ברורה ללא ידע פנסיוני | 12 | 12 |
-| 14 התחברות והרשאות | 29 | 29 |
-| 15 נגישות | 94 | 94 |
+| 14 התחברות והרשאות | 30 | 30 |
+| 15 נגישות | 123 | 123 |
 | 16 פנייה בשם | 7 | 7 |
+| 17 כלים: מה אם והודעה לקרן | 19 | 19 |
+| 17 קרן נוכחית | 24 | 24 |
 
 ## פירוט
 
@@ -244,6 +246,7 @@
 | `test_every_api_requires_login[GET-/api/assumptions]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
 | `test_every_api_requires_login[GET-/api/sources]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
 | `test_every_api_requires_login[POST-/api/analyze]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
+| `test_every_api_requires_login[POST-/api/what-if]` 🔒 | כל נתיב API (שאינו התחברות) ← 401 בלי משתמש מחובר | ✅ עבר |
 | `test_register_signs_in_and_opens_api` 🔒 | הרשמה ← מחובר, וה-API נפתח | ✅ עבר |
 | `test_password_is_never_stored_in_clear_text` 🔒 | קובץ המשתמשים ← מלח ו-hash בלבד, בלי הסיסמה | ✅ עבר |
 | `test_session_cookie_flags` | עוגיית ההתחברות ← HttpOnly ו-SameSite=Strict | ✅ עבר |
@@ -254,10 +257,10 @@
 | `test_wrong_password_and_unknown_user_look_the_same` 🔒 | סיסמה שגויה ומשתמש לא קיים ← אותה הודעה ואותו קוד | ✅ עבר |
 | `test_login_after_logout_is_case_insensitive_on_username` | התחברות עם אותיות גדולות בשם המשתמש ← מצליחה | ✅ עבר |
 | `test_duplicate_username_rejected` | שם משתמש תפוס ← 409 והשדה מסומן | ✅ עבר |
-| `test_invalid_registration_names_the_field[ab-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[has space-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[<script>-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
-| `test_invalid_registration_names_the_field[-1kYUQymUiZCkQylD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[ab-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[has space-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[<script>-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
+| `test_invalid_registration_names_the_field[-0QHJxXsxWEha93GD-username]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-1234567-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[tester-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
 | `test_invalid_registration_names_the_field[longname1-longname1-password]` | קלט לא תקין ← 400, הודעה, ושם השדה לסימון נגיש | ✅ עבר |
@@ -343,6 +346,33 @@
 | `test_text_contrast[danger-ink-danger-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
 | `test_text_contrast[danger-ink-danger-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
 | `test_text_contrast[danger-ink-danger-bg-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-surface-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-surface-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-surface-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-tile-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-tile-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-tile-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-orange-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-orange-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[orange-ink-orange-bg-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-orange-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-orange-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-orange-bg-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-2-orange-bg-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-2-orange-bg-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-2-orange-bg-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-peach-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-peach-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-peach-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-2-peach-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-2-peach-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[ink-2-peach-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[on-orange-orange-btn-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[on-orange-orange-btn-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[on-orange-orange-btn-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[on-orange-orange-hover-light]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[on-orange-orange-hover-dark]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
+| `test_text_contrast[on-orange-orange-hover-high]` | צבעי טקסט ← ניגודיות 4.5:1 לפחות, בבהיר, בכהה ובניגודיות גבוהה | ✅ עבר |
 | `test_focus_and_field_border_contrast[focus-surface-light]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
 | `test_focus_and_field_border_contrast[focus-surface-dark]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
 | `test_focus_and_field_border_contrast[focus-surface-high]` | סימון מיקוד ומסגרות שדות ← ניגודיות 3:1 לפחות | ✅ עבר |
@@ -365,6 +395,8 @@
 | `test_side_tab_is_early_in_keyboard_order` | לשונית הנגישות ← הפריט השני ב-Tab, מיד אחרי קישור הדילוג (ולא בסוף העמוד) | ✅ עבר |
 | `test_side_tab_does_not_cover_content` | לשונית קבועה בצד ← לתוכן נשמר רווח באותו צד במסכים צרים | ✅ עבר |
 | `test_chart_can_shrink` | הגרף ← יכול להתכווץ, כדי שלא תהיה גלילה לצדדים בטקסט מוגדל | ✅ עבר |
+| `test_every_icon_is_in_the_local_icon_font` | כל סמל שבשימוש ← קיים בגופן המקומי, אחרת מוצגת מילה באנגלית במקום סמל | ✅ עבר |
+| `test_mascot_can_be_moved_without_dragging_and_respects_motion` | הסנאי ← כפתור עם שם, זז גם במקלדת, ועוצר עם 'עצירת אנימציות' | ✅ עבר |
 
 ### 16 פנייה בשם
 
@@ -377,5 +409,58 @@
 | `test_only_the_name_is_kept[\u05d4\u05e9\u05dd \u05e9\u05dc\u05d9 \u05d4\u05d5\u05d0 \u05d9\u05d5\u05e1\u05d9]` |  | ✅ עבר |
 | `test_a_name_that_starts_like_a_prefix_is_not_cut` |  | ✅ עבר |
 | `test_skipping_the_name_uses_no_name` |  | ✅ עבר |
+
+### 17 כלים: מה אם והודעה לקרן
+
+| מקרה | תיאור (קלט ← תוצאה צפויה) | תוצאה בפועל |
+|---|---|---|
+| `test_what_if_matches_an_independent_formula[1.0-0.1]` 🔒 | מה אם ← הצבירה בכל תרחיש תואמת נוסחה סגורה שחושבה בנפרד מהמנוע | ✅ עבר |
+| `test_what_if_matches_an_independent_formula[0-0]` 🔒 | מה אם ← הצבירה בכל תרחיש תואמת נוסחה סגורה שחושבה בנפרד מהמנוע | ✅ עבר |
+| `test_what_if_matches_an_independent_formula[2.0-0.3]` 🔒 | מה אם ← הצבירה בכל תרחיש תואמת נוסחה סגורה שחושבה בנפרד מהמנוע | ✅ עבר |
+| `test_what_if_matches_an_independent_formula[3.5-0.45]` 🔒 | מה אם ← הצבירה בכל תרחיש תואמת נוסחה סגורה שחושבה בנפרד מהמנוע | ✅ עבר |
+| `test_what_if_agrees_with_the_report` 🔒 | מה אם עם תנאי הקרן הזולה ← אותם מספרים כמו בדוח | ✅ עבר |
+| `test_same_fees_give_no_gap_and_higher_fees_give_a_loss` | מה אם ← אותם תנאים: הפרש אפס. תנאים יקרים יותר: הפרש שלילי | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[None-0.1-deposit_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[1-0.1-deposit_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[True-0.1-deposit_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[-1-0.1-deposit_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[6.1-0.1-deposit_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[nan-0.1-deposit_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[1-None-accumulation_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_rejects_bad_fees_and_names_the_field[1-0.51-accumulation_fee_pct]` | מה אם ← ערך חסר, לא מספרי או מחוץ לטווח נדחה, עם שם השדה | ✅ עבר |
+| `test_what_if_endpoint` | הנתיב ← תוצאה למחובר, 401 בלי התחברות, ו-400 כשהקלט שגוי | ✅ עבר |
+| `test_message_quotes_only_backed_numbers` 🔒 | הודעה לקרן ← כל אחוז בה הוא דמי הניהול של המשתמש או הממוצע שפורסם, בלי סכומי הערכה | ✅ עבר |
+| `test_no_message_without_a_reason_to_ask[kw0]` | אין נתוני שוק, הנתונים ישנים או שאין פער ← לא מוצעת הודעה | ✅ עבר |
+| `test_no_message_without_a_reason_to_ask[kw1]` | אין נתוני שוק, הנתונים ישנים או שאין פער ← לא מוצעת הודעה | ✅ עבר |
+| `test_no_message_without_a_reason_to_ask[kw2]` | אין נתוני שוק, הנתונים ישנים או שאין פער ← לא מוצעת הודעה | ✅ עבר |
+
+### 17 קרן נוכחית
+
+| מקרה | תיאור (קלט ← תוצאה צפויה) | תוצאה בפועל |
+|---|---|---|
+| `test_parse_fund_accepts_one_match[\u05d4\u05e8\u05d0\u05dc \u05e4\u05e0\u05e1\u05d9\u05d4-\u05d4\u05e8\u05d0\u05dc \u05e4\u05e0\u05e1\u05d9\u05d4]` | שם קרן מלא או חלקי שמתאים לקרן אחת ← הקרן הנכונה | ✅ עבר |
+| `test_parse_fund_accepts_one_match[\u05d4\u05e8\u05d0\u05dc-\u05d4\u05e8\u05d0\u05dc \u05e4\u05e0\u05e1\u05d9\u05d4]` | שם קרן מלא או חלקי שמתאים לקרן אחת ← הקרן הנכונה | ✅ עבר |
+| `test_parse_fund_accepts_one_match[\u05d0\u05e0\u05d9 \u05d1\u05d4\u05e8\u05d0\u05dc-\u05d4\u05e8\u05d0\u05dc \u05e4\u05e0\u05e1\u05d9\u05d4]` | שם קרן מלא או חלקי שמתאים לקרן אחת ← הקרן הנכונה | ✅ עבר |
+| `test_parse_fund_accepts_one_match[  \u05de\u05d9\u05d8\u05d1  -\u05de\u05d9\u05d8\u05d1 \u05e4\u05e0\u05e1\u05d9\u05d4 \u05de\u05e7\u05d9\u05e4\u05d4]` | שם קרן מלא או חלקי שמתאים לקרן אחת ← הקרן הנכונה | ✅ עבר |
+| `test_parse_fund_accepts_one_match[\u05d0\u05d9\u05e0\u05e4\u05d9\u05e0\u05d9\u05d8\u05d9-\u05d0\u05d9\u05e0\u05e4\u05d9\u05e0\u05d9\u05d8\u05d9 \u05e4\u05e0\u05e1\u05d9\u05d4 \u05de\u05e7\u05d9\u05e4\u05d4]` | שם קרן מלא או חלקי שמתאים לקרן אחת ← הקרן הנכונה | ✅ עבר |
+| `test_parse_fund_rejects_unclear[\u05e4\u05e0\u05e1\u05d9\u05d4]` | שם שלא מתאים לקרן אחת ברשימה (או מתאים לכמה) ← נדחה, לא מנחשים | ✅ עבר |
+| `test_parse_fund_rejects_unclear[\u05e7\u05e8\u05df]` | שם שלא מתאים לקרן אחת ברשימה (או מתאים לכמה) ← נדחה, לא מנחשים | ✅ עבר |
+| `test_parse_fund_rejects_unclear[\u05e4\u05e0\u05d9\u05e7\u05e1]` | שם שלא מתאים לקרן אחת ברשימה (או מתאים לכמה) ← נדחה, לא מנחשים | ✅ עבר |
+| `test_parse_fund_rejects_unclear[\u05d0]` | שם שלא מתאים לקרן אחת ברשימה (או מתאים לכמה) ← נדחה, לא מנחשים | ✅ עבר |
+| `test_parse_fund_rejects_unclear[]` | שם שלא מתאים לקרן אחת ברשימה (או מתאים לכמה) ← נדחה, לא מנחשים | ✅ עבר |
+| `test_parse_fund_rejects_unclear[\u05d4\u05e8\u05d0\u05dc \u05d5\u05db\u05dc\u05dc]` | שם שלא מתאים לקרן אחת ברשימה (או מתאים לכמה) ← נדחה, לא מנחשים | ✅ עבר |
+| `test_parse_fund_without_list_rejects` | אין רשימת קרנות ← כל תשובה נדחית | ✅ עבר |
+| `test_fund_question_asked_with_fund_names` | יש קרנות בנתוני השוק ← השאלה נשאלת אחרי הצבירה, עם הקרנות כתשובות מהירות | ✅ עבר |
+| `test_fund_question_skipped_without_market_funds` | אין קרנות בנתוני השוק ← השאלה לא נשאלת | ✅ עבר |
+| `test_chat_stores_fund_in_profile_and_unknown_is_rejected` | קרן מהרשימה ← נשמרת בפרופיל. קרן אחרת ← נדחית והשאלה חוזרת | ✅ עבר |
+| `test_chat_skipping_fund_keeps_it_empty` | 'לא יודע' בשאלת הקרן ← ממשיכים בלי קרן, בלי נתון חסר | ✅ עבר |
+| `test_own_fund_is_not_offered_as_an_alternative` | הקרן של המשתמש ← לא מופיעה בחלופות ולא בממצאי המעבר | ✅ עבר |
+| `test_own_fund_stays_in_market_statistics` | הקרן של המשתמש ← נשארת בטווח ובחציון של השוק | ✅ עבר |
+| `test_own_fund_calcs_use_the_market_average_of_that_fund` | קרן ג' (1.47% / 0.16%) ← own_dep ו-own_acc מהנתון, וחיסכון שנה ראשונה כמו בחישוב ישיר | ✅ עבר |
+| `test_finding_when_paying_more_than_own_fund_average` | שילם יותר מהממוצע של קרנו ← ממצא בסיכון נמוך עם שם הקרן ופנייה אליה | ✅ עבר |
+| `test_no_own_fund_finding_when_at_or_below_own_average` | משלם פחות מהממוצע של קרנו ← אין ממצא כזה | ✅ עבר |
+| `test_unknown_or_missing_fund_behaves_like_before` | קרן שלא בנתוני השוק או בלי קרן ← התוצאה זהה לניתוח בלי קרן, עם הערה אם נבחרה קרן | ✅ עבר |
+| `test_only_fund_in_market_is_not_excluded` | הקרן היחידה בנתוני השוק היא של המשתמש ← ממשיכים להשוות אליה, בלי קריסה | ✅ עבר |
+| `test_own_fund_with_no_material_gap_to_others_still_reports_own_gap` | הקרן שלך הזולה ביותר ואתה משלם יותר ממנה ← ממצא הקרן הנוכחית מוצג, לא 'אין פער' | ✅ עבר |
 
 🔒 = שדה קריטי · 🔕 = מקרה ביקורת להתראות שווא

@@ -13,15 +13,12 @@
       document.documentElement.dataset.theme = t;
     })();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;600;700&display=swap">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block">
   <link rel="stylesheet" href="/static/styles.css">
   <!-- not deferred on purpose: saved display preferences must apply before the first paint -->
   <script src="/static/a11y-menu.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/mascot.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">דילוג לתוכן הראשי</a>
@@ -236,8 +233,10 @@
           <div class="grow"><h2>מנוע הניתוח</h2><div class="sub">השוואה לשוק, חישוב בקוד, ניסוח ואימות</div></div>
         </div>
         <button class="btn btn-ai btn-block" id="btn-analyze"><span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי</button>
-        <div class="label mt">שלבי התהליך</div>
-        <ul class="steps" id="steps"></ul>
+        <div id="steps-box" hidden>
+          <div class="label mt">שלבי התהליך</div>
+          <ul class="steps" id="steps"></ul>
+        </div>
         <div class="alert alert-error" id="analyze-error" role="alert" hidden></div>
         <button class="btn btn-primary btn-block" id="btn-to-results" hidden data-goto="results">מעבר לדוח התוצאות וההמלצות <span class="ms" aria-hidden="true">arrow_back</span></button>
       </div>
@@ -283,6 +282,7 @@
       <li>ניגודיות צבעים במצב בהיר ובמצב כהה.</li>
       <li>לגרף יש תיאור במילים וטבלת נתונים.</li>
       <li>התאמה למסך צר ולהגדלת טקסט, והפחתת תנועה למי שביקש זאת במכשיר.</li>
+      <li>הסנאי שבצד המסך הוא קישוט. "עצירת אנימציות" עוצרת אותו, ובטקסט מוגדל הוא לא מוצג.</li>
       <li>התחברות בלי חידות או CAPTCHA, עם אפשרות להדביק סיסמה ולהציג אותה.</li>
     </ul>
     <h3>איך משתמשים באתר בצורה נגישה</h3>
@@ -291,6 +291,8 @@
       <li><b>תפריט נגישות:</b> הכפתור הכחול עם סמל כיסא הגלגלים, באמצע הצד השמאלי של המסך, או Alt יחד עם A. "איפוס הכל" מחזיר את התצוגה הרגילה. שינויי הסמן מורגשים רק בשימוש בעכבר.</li>
       <li><b>דילוג:</b> בלחיצה הראשונה על Tab מופיע הקישור "דילוג לתוכן הראשי".</li>
       <li><b>חלונות הסבר:</b> המקש Esc או כפתור הסגירה סוגרים אותם.</li>
+      <li><b>הסנאי:</b> אפשר לגרור אותו, או להזיז אותו עם מקשי החצים כשהוא במיקוד.</li>
+      <li><b>הדפסה:</b> בתחתית הדוח יש כפתור שמדפיס אותו או שומר אותו כ-PDF. הקובץ שנשמר לא נבדק לנגישות, והמידע שבו מופיע גם באתר.</li>
       <li><b>שאלון:</b> בתוך שאלה עם בחירה אחת עוברים בין התשובות עם מקשי החצים.</li>
       <li><b>הגדלה:</b> Ctrl יחד עם + מגדיל, ו-Ctrl יחד עם − מקטין (במחשב Mac משתמשים ב-Command).</li>
       <li><b>מצב כהה או בהיר:</b> הכפתור בראש הדף.</li>
@@ -318,12 +320,12 @@
     </ul>
     <h3>מגבלות ידועות</h3>
     <ul class="mini-list">
-      <li>הגופנים, הסמלים והגרף נטענים משירותים חיצוניים. אם הם לא נטענים, הנתונים עדיין מוצגים בטקסט ובטבלה.</li>
+      <li>הגרף נטען משירות חיצוני. אם הוא לא נטען, הנתונים עדיין מוצגים בטקסט ובטבלה.</li>
       <li>קישורים למקורות מידע מובילים לאתרים חיצוניים שאיננו אחראים לנגישות שלהם.</li>
     </ul>
     <h3>פנייה בנושא נגישות</h3>
     <p><b>טרם הוגדרו פרטי איש קשר לנגישות.</b> יש להשלים שם, דוא"ל וטלפון לפני פרסום האתר.</p>
-    <p class="fine">עדכון אחרון של ההצהרה: 29.11.2026.</p>
+    <p class="fine">עדכון אחרון של ההצהרה: 27.12.2026.</p>
   </template>
 
   <!-- Accessibility menu: a side panel. Opened from the tab on the side of the screen or with Alt+A. -->
@@ -351,6 +353,29 @@
       <button type="button" class="linklike" data-sheet="accessibility">הצהרת הנגישות המלאה</button>
     </div>
   </dialog>
+
+  <!-- Site mascot: a squirrel that saves for later. Moves by itself and can be dragged: see mascot.js. -->
+  <button type="button" class="mascot" id="mascot" aria-label="הסנאי של האתר. אפשר לגרור אותו, או להזיז אותו עם מקשי החצים" title="אפשר לגרור אותי">
+  <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+    <g class="m-tail"><path fill="#e8772e" d="M80 106C112 104 120 74 108 50C99 31 76 30 73 47C71 59 85 58 86 69C87 81 76 88 74 98Z"/><path fill="#f6ab74" d="M88 97C106 90 109 70 101 55C96 45 84 42 82 49C81 55 93 57 94 70C95 82 88 88 88 97Z"/></g>
+    <ellipse cx="54" cy="89" rx="27" ry="24" fill="#ee8a45"/><ellipse cx="53" cy="93" rx="17" ry="18" fill="#fff1e4"/>
+    <path fill="#ee8a45" d="M27 36C22 20 27 11 32 12C39 14 44 23 46 32ZM81 36C86 20 81 11 76 12C69 14 64 23 62 32Z"/>
+    <path fill="#f9c39b" d="M31 32C28 23 30 18 33 19C37 21 40 26 41 31ZM77 32C80 23 78 18 75 19C71 21 68 26 67 31Z"/>
+    <ellipse cx="54" cy="50" rx="33" ry="27" fill="#ee8a45"/>
+    <path fill="#fff1e4" d="M54 49C46 38 27 45 28 58C30 71 43 76 54 76S78 71 80 58C81 45 62 38 54 49Z"/>
+    <g class="m-eyes" fill="#2a2421"><ellipse cx="41" cy="54" rx="4.6" ry="5.6"/><ellipse cx="67" cy="54" rx="4.6" ry="5.6"/></g>
+    <g class="m-eyes" fill="#fff"><circle cx="42.6" cy="51.8" r="1.7"/><circle cx="68.6" cy="51.8" r="1.7"/></g>
+    <ellipse cx="33" cy="63" rx="4.6" ry="3" fill="#f7b48c"/><ellipse cx="75" cy="63" rx="4.6" ry="3" fill="#f7b48c"/>
+    <path fill="#8a3d10" d="M50.500 59H57.500Q58 63 54 64Q50 63 50.500 59Z"/><path d="M47.500 66Q51 69.500 54 66Q57 69.500 60.500 66" fill="none" stroke="#8a3d10" stroke-width="1.900" stroke-linecap="round"/>
+    <circle cx="54" cy="94" r="16" fill="#d9942a"/><circle cx="54" cy="93" r="15" fill="#f8c65a"/><circle cx="54" cy="93" r="11.500" fill="none" stroke="#d9942a" stroke-width="1.500"/>
+    <path d="M49 98.500V88.500H52.500Q55.200 88.500 55.200 91.300V95M59 87.500V97.500H55.500Q52.800 97.500 52.800 94.700V91" transform="translate(0 0)" fill="none" stroke="#8a5210" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="38" cy="95" rx="6.500" ry="5" fill="#e8772e" transform="rotate(28 38 95)"/><ellipse cx="70" cy="95" rx="6.500" ry="5" fill="#e8772e" transform="rotate(-28 70 95)"/>
+    <ellipse cx="42" cy="112" rx="11" ry="5" fill="#e8772e"/><ellipse cx="67" cy="112" rx="11" ry="5" fill="#e8772e"/>
+  </svg>
+  </button>
+
+  <!-- One-page report. Filled and shown only while printing (see printReport in app.js). -->
+  <div id="print-report"></div>
 
   <!-- Detail window: bottom sheet on phones, centered dialog on larger screens. -->
   <dialog id="sheet" class="sheet" aria-labelledby="sheet-title">

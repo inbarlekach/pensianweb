@@ -157,6 +157,7 @@ async function applyProfile(raw, source, { silent = false } = {}) {
   state.profile = p;
   state.source = source;
   state.result = null;
+  state.wi = null;
   if (state.chart) { state.chart.destroy(); state.chart = null; }
   $("#results").innerHTML = "";
   $("#results-empty").hidden = false;
@@ -347,7 +348,7 @@ function renderProfile() {
   const fam = [has(p.age) ? `גיל ${p.age}` : null,
     has(p.marital_status) ? p.marital_status + (has(p.spouse_age) ? ` (בן/בת זוג בגיל ${p.spouse_age})` : "") : null,
     has(p.children) ? `${p.children} ילדים` : null].filter(Boolean);
-  $("#p-family").textContent = fam.join(" | ") || "פרטים אישיים לא הוזנו";
+  $("#p-family").textContent = fam.join(", ") || "פרטים אישיים לא הוזנו";
   $("#p-ret").textContent = has(p.planned_retirement_age) ? `גיל ${p.planned_retirement_age}` : MISSING;
   $("#p-ret-in").textContent = has(d.years_to_retirement) ? `בעוד ${d.years_to_retirement} שנים` : "";
   $("#p-salary").textContent = has(p.gross_monthly_salary) ? ils(p.gross_monthly_salary) : MISSING;
@@ -366,8 +367,8 @@ function renderProfile() {
   $("#p-errors").hidden = !errs.length;
   $("#p-errors").innerHTML = errs.length ? `<span class="ms" aria-hidden="true">warning</span><div><b>חסרים נתונים או שיש בהם בעיה. הניתוח יציין זאת ולא יציג השוואה:</b><ul class="mini-list">${errs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : "";
   $("#btn-analyze").innerHTML = '<span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי';
-  $("#steps").innerHTML = ["בדיקת פרופיל", "טעינת נתוני שוק (פנסיה-נט)", "חישוב בקוד", "ניסוח ממצאים", "אימות פלט", "דירוג לפי סיכון ותועלת"]
-    .map((t) => `<li><span class="ms st" aria-hidden="true">radio_button_unchecked</span><div class="grow"><div class="t">${t}</div></div><span class="pill pill-neutral">ממתין</span></li>`).join("");
+  $("#steps").innerHTML = "";
+  $("#steps-box").hidden = true;   // the steps appear only once an analysis runs
 }
 
 const STEP_ICON = { ok: "check_circle", warning: "warning", failed: "cancel" };
@@ -382,6 +383,7 @@ async function analyze() {
   announce("הניתוח התחיל");
   err.hidden = true;
   $("#btn-to-results").hidden = true;
+  $("#steps-box").hidden = false;
   list.innerHTML = '<li class="running"><span class="ms st" aria-hidden="true">progress_activity</span><div class="grow"><div class="t">מריץ את הניתוח בשרת…</div></div></li>';
   let res;
   try {
@@ -390,6 +392,7 @@ async function analyze() {
     res = await getJSON("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
   } catch (e) {
     list.innerHTML = "";
+    $("#steps-box").hidden = true;
     err.hidden = false;
     err.innerHTML = `<span class="ms" aria-hidden="true">error</span><div><b>הניתוח לא הושלם.</b> ${esc(e.message)}. לא מוצגות תוצאות.</div>`;
     setBusy(btn, false);
@@ -513,7 +516,7 @@ function verdictHTML(res) {
     <div class="row gap"><span class="pill ${cert[1]}">${cert[0]}</span>${term("certainty", "מה זה אומר?")}</div>
     <h2>${h}</h2><p>${body}</p>
     ${kpis.length ? `<div class="kpis">${kpis.join("")}</div>` : ""}
-    <p style="font-size:12.5px">אלה הערכות לפי הנחות, לא הבטחה ולא הצעה מהקרן. ${term("real_return", "מהן ההנחות?")}</p></div>`;
+    <p>אלה הערכות לפי הנחות, לא הבטחה ולא הצעה מהקרן. ${term("real_return", "מהן ההנחות?")}</p></div>`;
 }
 
 function nextStepHTML(res) {
@@ -524,6 +527,7 @@ function nextStepHTML(res) {
     <div class="card-head"><span class="icon-bubble emerald ms" aria-hidden="true">flag</span><h2 class="grow">${userName() ? `${esc(userName())}, ` : ""}${noGap ? "מה כדאי לעשות" : "הצעד הראשון שכדאי לעשות"}</h2></div>
     <p><b>${esc(first.title)}</b></p><p>${esc(first.next_step)}</p>
     <div class="row gap"><span class="pill ${RISK.low[1]}">${RISK.low[0]}</span>${term("risk_level", "מה זה סיכון נמוך?")}</div>
+    ${res.fund_message ? `<button type="button" class="btn btn-primary btn-block" data-sheet="message"><span class="ms" aria-hidden="true">edit_note</span> הכנת הודעה לקרן</button>` : ""}
     <button type="button" class="btn btn-ghost btn-block" data-sheet="steps">לכל הצעדים לפי סדר <span class="ms" aria-hidden="true">arrow_back</span></button></div>`;
 }
 
@@ -534,6 +538,7 @@ function tilesHTML(res) {
     ${full ? t("paying", "payments", "כמה אני משלם בשנה?", "הסבר פשוט עם דוגמאות") : ""}
     ${full ? t("market", "compare_arrows", "איך אני מול השוק?", "הקרנות שבדקנו") : ""}
     ${res.scenarios ? t("future", "query_stats", "מה זה אומר עד הפרישה?", "שלושה תרחישים וגרף") : ""}
+    ${full ? t("whatif", "tune", "מה אם דמי הניהול ישתנו?", "מזינים אחוזים אחרים ורואים את ההפרש") : ""}
     ${full ? t("steps", "checklist_rtl", "כל הצעדים לפי סדר", "מה קודם, ומה לבחון בזהירות") : ""}
     ${full ? t("facts", "fact_check", "הנתונים מאחורי הממצאים", "חישובים, הנחות ומגבלות") : ""}
     ${t("sources", "policy", "מאיפה המידע?", "מקורות, ומה לא נבדק")}
@@ -548,11 +553,85 @@ function renderResults() {
   }
   if (m.last_refresh_failed) parts.push(`<div class="alert alert-warn"><span class="ms" aria-hidden="true">warning</span><div>${esc((m.messages || []).join(" "))}</div></div>`);
   parts.push(verdictHTML(res), nextStepHTML(res), tilesHTML(res));
-  parts.push(`<button class="btn btn-primary btn-block" data-goto="survey">מעבר לשאלון המשוב <span class="ms" aria-hidden="true">arrow_back</span></button>
+  if (res.status !== "insufficient") parts.push(`<button type="button" class="btn btn-ghost btn-block mt" id="btn-print"><span class="ms" aria-hidden="true">print</span> הדפסת הדוח או שמירה כ-PDF</button>`);
+  parts.push(`<button class="btn btn-primary btn-block mt" data-goto="survey">מעבר לשאלון המשוב <span class="ms" aria-hidden="true">arrow_back</span></button>
     <p class="fine" style="text-align:center">אבטיפוס לימודי. ההמלצות מבוססות על נתוני הדגמה ועל נתוני שוק ציבוריים, ואינן ייעוץ פנסיוני אישי.</p>`);
   $("#results-empty").hidden = true;
   $("#results").innerHTML = parts.join("");
   bindDynamic($("#results"));
+  $("#btn-print")?.addEventListener("click", printReport);
+}
+
+// ---- one-page printed report ----
+function printReport() {
+  const res = state.result, c = res.calcs || {}, m = res.market || {}, p = state.profile;
+  const row = (l, v) => `<tr><th scope="row">${l}</th><td>${v}</td></tr>`;
+  const steps = (res.findings || []).filter((f) => f.finding_id !== "F-insufficient");
+  const low = steps.filter((f) => f.risk === "low"), high = steps.filter((f) => f.risk === "high");
+  const verdict = document.querySelector("#results .verdict h2")?.textContent || "";
+  const sc = res.scenarios;
+  $("#print-report").innerHTML = `
+    <h1>${userName() ? `${esc(userName())}, זה הדוח שלך` : "הדוח שלך"}</h1>
+    <p>בודק דמי ניהול, ${new Date().toLocaleDateString("he-IL")}. ${state.source === "chat" ? "הנתונים הוזנו בשיחה ולא אומתו." : "נתוני הדגמה של פרופיל פיקטיבי."}</p>
+    <h2>${esc(verdict)}</h2>
+    <table>${row("דמי ניהול מצבירה", `${pct(p.accumulation_fee_pct)} לשנה`)}${row("דמי ניהול מהפקדות", `${pct(p.deposit_fee_pct)} מכל הפקדה`)}
+      ${c.cur_y1_total_fees ? row("דמי ניהול בשנה הקרובה, בערך", ils(c.cur_y1_total_fees.value)) : ""}
+      ${res.fund_message && c.median_y1 ? row("חיסכון אפשרי בשנה הראשונה", `<span class="v">${range([c.median_y1.value, c.alt1_y1.value])}</span>`) : ""}</table>
+    ${sc ? `<h2>החיסכון בגיל ${p.planned_retirement_age}, לפי שלושה תרחישים</h2>
+    <table><thead><tr><th scope="col">תרחיש</th><th scope="col">התנאים שלך היום</th><th scope="col">כמו הממוצע ב${esc(sc.compared_fund)}</th><th scope="col">הפרש</th></tr></thead>
+      <tbody>${sc.items.map((i) => `<tr><th scope="row">${esc(i.label)} (${(i.annual_real_return * 100).toFixed(1)}%)</th><td>${ils(i.current_final)}</td><td>${ils(i.alternative_final)}</td><td>${signed(i.gap)}</td></tr>`).join("")}</tbody></table>` : ""}
+    <h2>מה כדאי לעשות</h2>
+    <ol>${low.map((f) => `<li><b>${esc(f.title)}.</b> ${esc(f.next_step)}</li>`).join("")}</ol>
+    ${high.length ? `<p><b>לבחון בזהירות:</b> ${high.map((f) => esc(f.title)).join(", ")}. מעבר קרן עשוי להשפיע על הכיסוי הביטוחי, ולכן כדאי להתייעץ קודם עם יועץ פנסיוני מורשה.</p>` : ""}
+    <p class="small">המקור: פנסיה-נט, רשות שוק ההון, תקופת דיווח ${period(m.report_period)}. הממוצעים נגבו מכלל העמיתים ואינם הצעה אישית. הסכומים הם הערכות בערכים של היום, לפי הנחות על תשואה והפקדה. אבטיפוס לימודי, לא ייעוץ פנסיוני.</p>`;
+  document.body.classList.add("printing");
+  window.addEventListener("afterprint", () => document.body.classList.remove("printing"), { once: true });
+  window.print();
+}
+
+const signed = (x) => `<span class="num">${x > 0 ? "+" : x < 0 ? "−" : ""}${ils(Math.abs(x))}</span>`;
+
+// ---- "what if": other fees, calculated on the server ----
+async function runWhatIf() {
+  const form = $("#wi-form"), out = $("#wi-result"), btn = $("#wi-submit");
+  if (!form || isBusy(btn)) return;
+  const fields = { accumulation_fee_pct: $("#wi-acc"), deposit_fee_pct: $("#wi-dep") };
+  const setErr = (name, msg) => {
+    for (const [k, el] of Object.entries(fields)) {
+      const e = $(`#${el.id}-error`), on = k === name;
+      if (on) el.setAttribute("aria-invalid", "true"); else el.removeAttribute("aria-invalid");
+      e.hidden = !on; e.textContent = on ? msg : "";
+    }
+  };
+  setErr(null);
+  const num = (el) => (el.value.trim() === "" ? null : Number(el.value));
+  state.wi = { acc: fields.accumulation_fee_pct.value, dep: fields.deposit_fee_pct.value };
+  const profile = { ...state.profile };
+  delete profile.derived; delete profile.validation_errors;
+  setBusy(btn, true);
+  let r;
+  try {
+    r = await getJSON("/api/what-if", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ profile, accumulation_fee_pct: num(fields.accumulation_fee_pct), deposit_fee_pct: num(fields.deposit_fee_pct) }) });
+  } catch (e) { r = { status: "failed", error: `החישוב לא הושלם. ${e.message}` }; }
+  if (!form.isConnected) return;   // the window was closed or replaced meanwhile
+  setBusy(btn, false);
+  if (r.status !== "ok") {
+    out.innerHTML = "";
+    if (r.field && fields[r.field]) { setErr(r.field, r.error); fields[r.field].focus(); }
+    else out.innerHTML = `<div class="alert alert-error"><span class="ms" aria-hidden="true">error</span><div>${esc(r.error)}</div></div>`;
+    return;
+  }
+  const mid = r.scenarios.find((s) => s.scenario === "central");
+  const words = (x) => (x > 0 ? "יותר" : "פחות");
+  out.innerHTML = `
+    <div class="wi-main${mid.gap < 0 ? " worse" : ""}">
+      ${mid.gap === 0 ? "<p>אין הפרש. אלה התנאים שלך היום.</p>" : `<p>בגיל ${r.retirement_age} יהיו לך בערך</p><p class="wi-big">${N(ils(Math.abs(mid.gap)))} ${words(mid.gap)}</p>
+      <p>${r.first_year_saving >= 0 ? "חיסכון" : "תוספת עלות"} בשנה הראשונה: ${N(ils(Math.abs(r.first_year_saving)))}</p>`}
+    </div>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="טבלת התרחישים"><table class="wi-table"><caption>החיסכון בגיל ${r.retirement_age}, לפי תרחיש תשואה</caption>
+      <thead><tr><th scope="col">תרחיש</th><th scope="col">התנאים היום</th><th scope="col">מה אם</th></tr></thead>
+      <tbody>${r.scenarios.map((s) => `<tr><th scope="row">${esc(s.label)}</th><td>${N(ils(s.current_final))}</td><td>${N(ils(s.what_if_final))}<br><span class="wi-gap">${signed(s.gap)}</span></td></tr>`).join("")}</tbody></table></div>`;
 }
 
 // ---- detail windows ----
@@ -613,6 +692,57 @@ const SHEETS = {
           renderScenario(b.dataset.sc);
           announce($("#scen-panel .scen-kpis").innerText);
         }));
+      });
+  },
+
+  whatif() {
+    const p = state.profile, c = state.result.calcs || {};
+    const chip = (label, acc, dep) => `<button type="button" class="chip" data-acc="${acc}" data-dep="${dep}">${label}</button>`;
+    const best = state.result.scenarios?.compared_fund;
+    const field = (id, label) => `<div class="field"><label for="${id}">${label}</label>
+      <input id="${id}" type="number" inputmode="decimal" step="any" min="0" dir="ltr" autocomplete="off" aria-describedby="${id}-error"><p class="field-error" id="${id}-error" role="alert" hidden></p></div>`;
+    openSheet("מה אם דמי הניהול ישתנו?", `
+      <p>היום: ${N(pct(p.accumulation_fee_pct))} מצבירה, ${N(pct(p.deposit_fee_pct))} מהפקדות. כאן אפשר לנסות אחוזים אחרים, למשל הצעה שקיבלת.</p>
+      ${c.alt1_acc && best ? `<div class="chips">${chip(`כמו הממוצע ב${esc(best)}`, c.alt1_acc.value, c.alt1_dep.value)}${chip("התנאים שלי היום", p.accumulation_fee_pct, p.deposit_fee_pct)}</div>` : ""}
+      <form id="wi-form" novalidate><div class="wi-fields">${field("wi-acc", "מצבירה, באחוזים לשנה")}${field("wi-dep", "מהפקדות, באחוזים")}</div>
+        <button type="submit" class="btn btn-primary btn-block" id="wi-submit">חישוב ההפרש</button></form>
+      <div id="wi-result" role="status"></div>
+      <p class="fine">זו הערכה, לא הבטחה. הסכום הראשי לפי התרחיש המרכזי, בכוח הקנייה של היום. ${term("real_return", "מהן ההנחות?")}</p>`,
+      () => {
+        const set = (acc, dep) => { $("#wi-acc").value = acc; $("#wi-dep").value = dep; };
+        const v = state.wi || { acc: c.alt1_acc?.value ?? p.accumulation_fee_pct, dep: c.alt1_dep?.value ?? p.deposit_fee_pct };
+        set(v.acc, v.dep);
+        $("#wi-form").addEventListener("submit", (e) => { e.preventDefault(); runWhatIf(); });
+        document.querySelectorAll("#sheet-body .chip[data-acc]").forEach((b) => b.addEventListener("click", () => { set(b.dataset.acc, b.dataset.dep); runWhatIf(); }));
+        if (state.wi) runWhatIf();   // coming back from an explanation keeps the last result
+      });
+  },
+
+  message() {
+    const msg = state.result.fund_message;
+    if (!msg) { openSheet("הודעה לקרן", "<p>לא נמצא פער שמצדיק בקשה להפחתה.</p>"); return; }
+    const demo = state.source !== "chat";
+    openSheet("הודעה לקרן הפנסיה", `
+      ${demo ? `<div class="alert alert-warn"><span class="ms" aria-hidden="true">warning</span><div><b>זו הודעה לדוגמה.</b> המספרים הם של עידו, פרופיל פיקטיבי. לא לשלוח אותה לקרן אמיתית.</div></div>` : ""}
+      <p>אפשר לערוך, להעתיק ולשלוח באתר של הקרן או במייל. האתר לא שולח ולא שומר את ההודעה.${demo ? "" : " לפני השליחה, כדאי לוודא את דמי הניהול מול הדוח האחרון של הקרן."}</p>
+      <div class="field"><label for="msg-subject">נושא</label><input id="msg-subject" type="text" value="${esc(msg.subject)}"></div>
+      <div class="field"><label for="msg-body">ההודעה</label><textarea id="msg-body" rows="17">${esc(msg.body)}</textarea></div>
+      <button type="button" class="btn btn-primary btn-block" id="msg-copy"><span class="ms" aria-hidden="true">content_copy</span> העתקת ההודעה</button>
+      <p id="msg-status" class="msg-status" role="status"></p>`,
+      () => {
+        const area = $("#msg-body");
+        area.style.height = `${area.scrollHeight + 4}px`;   // show the whole message, without inner scrolling
+        $("#msg-copy").addEventListener("click", async () => {
+          const box = area, st = $("#msg-status");
+          st.textContent = "";
+          try {
+            await navigator.clipboard.writeText(`${$("#msg-subject").value}\n\n${box.value}`);
+            st.textContent = /\[[^\]]+\]/.test(box.value) ? "ההודעה הועתקה. נשאר למלא את הפרטים שבסוגריים המרובעים." : "ההודעה הועתקה.";
+          } catch {   // clipboard blocked: select the text so the visitor can copy it
+            box.focus(); box.select();
+            st.textContent = "ההעתקה נחסמה בדפדפן. הטקסט מסומן, ואפשר להעתיק עם Ctrl+C.";
+          }
+        });
       });
   },
 
@@ -698,13 +828,14 @@ function drawChart(name) {
   const it = s.items.find((i) => i.scenario === name);
   destroyChart();
   const css = getComputedStyle(document.documentElement);
+  const tone = (n) => css.getPropertyValue(n).trim();
   Chart.defaults.color = css.getPropertyValue("--muted").trim() || "#64748b";
   Chart.defaults.borderColor = css.getPropertyValue("--line").trim() || "#e2e8f0";
   state.chart = new Chart(cv, {
     type: "line",
     data: { labels: it.current_yearly.map((_, k) => s.start_age + k + 1), datasets: [
-      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: "#64748b", backgroundColor: "#64748b", borderDash: [6, 4], pointRadius: 0, borderWidth: 2 },
-      { label: `ממוצע ${s.compared_fund}`, data: it.alternative_yearly, borderColor: "#059669", backgroundColor: "rgba(5,150,105,.08)", fill: "-1", pointRadius: 0, borderWidth: 2.5 },
+      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: tone("--muted"), backgroundColor: tone("--muted"), borderDash: [6, 4], pointRadius: 0, borderWidth: 2 },
+      { label: `ממוצע ${s.compared_fund}`, data: it.alternative_yearly, borderColor: tone("--orange"), backgroundColor: "rgba(232,119,46,.12)", fill: "-1", pointRadius: 0, borderWidth: 2.5 },
     ] },
     options: {
       maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
@@ -756,7 +887,7 @@ function sourcesInner() {
       ${cov ? ` נכללו ${cov.funds_comparable} קרנות מקיפות ו-${cov.tracks_included} מסלולים, תקופה ${period(snap.latest_report_period)}. ${esc(cov.note)}` : ""}</div></div>
       ${rejected.length ? `<div class="line"><span class="ms" aria-hidden="true">filter_alt_off</span><div>${rejected.length} מסלולים לא נכללו (לא דווחו בתקופה האחרונה או חסרים בהם נתונים).</div></div>` : ""}</div>
     ${srcs}
-    <h3>הנחות החישוב</h3><div id="assumptions-table" class="table-wrap"><p class="sub">טוען…</p></div>
+    <h3>הנחות החישוב</h3><div id="assumptions-table" class="table-wrap" tabindex="0" role="region" aria-label="טבלת הנחות החישוב"><p class="sub">טוען…</p></div>
     <h3>מה לא נבדק בגרסה זו</h3>
     <ul class="mini-list"><li>כיסוי ביטוחי (נכות ושארים), והשלכות של מעבר קרן עליו.</li><li>חישוב קצבה חודשית.</li><li>תשואות, שירות ואיתנות של הקרנות.</li><li>הצעות אישיות של קרנות וזכאות לתנאים מסוימים.</li></ul>`;
 }
