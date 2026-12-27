@@ -539,6 +539,7 @@ dialog.sheet::backdrop, dialog.a11y-menu::backdrop { background: rgba(48, 36, 28
 .mascot { position: fixed; left: 6px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 82px; height: 82px; z-index: 35; padding: 0; border: 0; border-radius: 28px; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transform: translateX(var(--walk, 0px)); transition: transform 1.5s ease-in-out; }
 .mascot svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 95%; }
 .mascot.held { cursor: grabbing; transition: none; }
+.mascot.travel { transition: left 1.4s ease-in-out, top 1.4s ease-in-out, transform 1.5s ease-in-out; }
 .mascot.held svg { transform: scale(1.08) rotate(-4deg); }
 .mascot.walk svg { animation: m-walk .5s ease-in-out 3; }
 .mascot.hop svg { animation: m-hop .5s ease-out; }
