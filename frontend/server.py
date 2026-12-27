@@ -11,6 +11,7 @@ from __future__ import annotations
 import logging
 import os
 from contextlib import asynccontextmanager
+from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path
 
 import httpx
@@ -79,7 +80,11 @@ def create_app(backend_url: str | None = None, transport: httpx.AsyncBaseTranspo
     @asynccontextmanager
     async def lifespan(app: Starlette):
         # trust_env=False: traffic to the backend must never go through a system HTTP proxy.
-        async with httpx.AsyncClient(base_url=url, transport=transport, timeout=30, trust_env=False) as client:
+        # The client is shared by all visitors, so it must never remember cookies: otherwise one
+        # visitor's session would be sent with everyone else's requests.
+        no_cookies = CookieJar(policy=DefaultCookiePolicy(allowed_domains=[]))
+        async with httpx.AsyncClient(base_url=url, transport=transport, timeout=30, trust_env=False,
+                                     cookies=no_cookies) as client:
             app.state.client = client
             yield
 

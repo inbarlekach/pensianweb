@@ -42,6 +42,16 @@ def test_login_through_proxy(client):
     assert client.get("/api/profile").status_code == 401
 
 
+@pytest.mark.critical
+def test_one_visitors_login_never_reaches_another(client):
+    """מבקר אחד מתחבר ← מבקר אחר, בלי עוגייה, לא מחובר ולא רואה נתונים"""
+    assert client.post("/api/auth/register", json={"username": "tester", "password": PW}).status_code == 200
+    assert client.get("/api/auth/me").json()["username"] == "tester"
+    client.cookies.clear()   # the same server, now without the first visitor's cookie
+    assert client.get("/api/auth/me").json()["authenticated"] is False
+    assert client.get("/api/profile").status_code == 401
+
+
 def test_backend_down():
     """backend לא זמין ← הודעה בעברית, בלי פרטים פנימיים"""
     def fail(request):
