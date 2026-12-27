@@ -13,7 +13,7 @@ A11Y = pytest.mark.cat("15 נגישות")
 STATIC = Path(__file__).resolve().parents[2] / "frontend" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 MENU_JS = (STATIC / "a11y-menu.js").read_text(encoding="utf-8")
-JS = (STATIC / "app.js").read_text(encoding="utf-8")
+JS = "\n".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "race.js"))
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 

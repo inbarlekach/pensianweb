@@ -102,3 +102,32 @@ def test_message_quotes_only_backed_numbers():
 def test_no_message_without_a_reason_to_ask(kw):
     """אין נתוני שוק, הנתונים ישנים או שאין פער ← לא מוצעת הודעה"""
     assert analyze(**kw)["fund_message"] is None
+
+
+# ---------------- the money race ----------------
+@TOOLS
+@CRIT
+def test_race_coins_match_the_gap_of_the_report():
+    """מרוץ ← מספר המטבעות כפול הערך שלהם לא עולה על הפער, וחסר בו פחות ממטבע אחד"""
+    for item in analyze()["scenarios"]["items"]:
+        r = item["race"]
+        worth = len(r["drop_ages"]) * r["unit_ils"]
+        assert worth <= item["gap"] + 1 < worth + r["unit_ils"] + 1
+        assert 3 <= len(r["drop_ages"]) <= 20
+
+
+@TOOLS
+@CRIT
+def test_each_coin_drops_at_the_first_age_the_gap_reaches_it():
+    """מרוץ ← כל מטבע נופל בגיל הראשון שבו הפער מגיע לערך שלו"""
+    from app.tools import money_race
+    r = money_race([0, 0, 0, 0], [900, 1500, 2600, 5100], 60)
+    assert r == {"unit_ils": 500, "drop_ages": [61, 62, 62, 63, 63, 64, 64, 64, 64, 64], "last_decade": 10}
+
+
+@TOOLS
+@pytest.mark.parametrize("cur,alt", [([], []), ([10, 20], [10, 20]), ([0, 5000], [0, 0]), ([0, 0], [0, 1400])])
+def test_no_race_without_a_clear_gap(cur, alt):
+    """מרוץ ← אין פער, פער שלילי או פער זעיר: לא מוצג"""
+    from app.tools import money_race
+    assert money_race(cur, alt, 40) is None
