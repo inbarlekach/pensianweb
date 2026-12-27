@@ -348,7 +348,7 @@ function renderProfile() {
   const fam = [has(p.age) ? `גיל ${p.age}` : null,
     has(p.marital_status) ? p.marital_status + (has(p.spouse_age) ? ` (בן/בת זוג בגיל ${p.spouse_age})` : "") : null,
     has(p.children) ? `${p.children} ילדים` : null].filter(Boolean);
-  $("#p-family").textContent = fam.join(" | ") || "פרטים אישיים לא הוזנו";
+  $("#p-family").textContent = fam.join(", ") || "פרטים אישיים לא הוזנו";
   $("#p-ret").textContent = has(p.planned_retirement_age) ? `גיל ${p.planned_retirement_age}` : MISSING;
   $("#p-ret-in").textContent = has(d.years_to_retirement) ? `בעוד ${d.years_to_retirement} שנים` : "";
   $("#p-salary").textContent = has(p.gross_monthly_salary) ? ils(p.gross_monthly_salary) : MISSING;
@@ -367,8 +367,8 @@ function renderProfile() {
   $("#p-errors").hidden = !errs.length;
   $("#p-errors").innerHTML = errs.length ? `<span class="ms" aria-hidden="true">warning</span><div><b>חסרים נתונים או שיש בהם בעיה. הניתוח יציין זאת ולא יציג השוואה:</b><ul class="mini-list">${errs.map((e) => `<li>${esc(e)}</li>`).join("")}</ul></div>` : "";
   $("#btn-analyze").innerHTML = '<span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי';
-  $("#steps").innerHTML = ["בדיקת פרופיל", "טעינת נתוני שוק (פנסיה-נט)", "חישוב בקוד", "ניסוח ממצאים", "אימות פלט", "דירוג לפי סיכון ותועלת"]
-    .map((t) => `<li><span class="ms st" aria-hidden="true">radio_button_unchecked</span><div class="grow"><div class="t">${t}</div></div><span class="pill pill-neutral">ממתין</span></li>`).join("");
+  $("#steps").innerHTML = "";
+  $("#steps-box").hidden = true;   // the steps appear only once an analysis runs
 }
 
 const STEP_ICON = { ok: "check_circle", warning: "warning", failed: "cancel" };
@@ -383,6 +383,7 @@ async function analyze() {
   announce("הניתוח התחיל");
   err.hidden = true;
   $("#btn-to-results").hidden = true;
+  $("#steps-box").hidden = false;
   list.innerHTML = '<li class="running"><span class="ms st" aria-hidden="true">progress_activity</span><div class="grow"><div class="t">מריץ את הניתוח בשרת…</div></div></li>';
   let res;
   try {
@@ -391,6 +392,7 @@ async function analyze() {
     res = await getJSON("/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ profile }) });
   } catch (e) {
     list.innerHTML = "";
+    $("#steps-box").hidden = true;
     err.hidden = false;
     err.innerHTML = `<span class="ms" aria-hidden="true">error</span><div><b>הניתוח לא הושלם.</b> ${esc(e.message)}. לא מוצגות תוצאות.</div>`;
     setBusy(btn, false);
@@ -514,7 +516,7 @@ function verdictHTML(res) {
     <div class="row gap"><span class="pill ${cert[1]}">${cert[0]}</span>${term("certainty", "מה זה אומר?")}</div>
     <h2>${h}</h2><p>${body}</p>
     ${kpis.length ? `<div class="kpis">${kpis.join("")}</div>` : ""}
-    <p style="font-size:12.5px">אלה הערכות לפי הנחות, לא הבטחה ולא הצעה מהקרן. ${term("real_return", "מהן ההנחות?")}</p></div>`;
+    <p>אלה הערכות לפי הנחות, לא הבטחה ולא הצעה מהקרן. ${term("real_return", "מהן ההנחות?")}</p></div>`;
 }
 
 function nextStepHTML(res) {
@@ -826,13 +828,14 @@ function drawChart(name) {
   const it = s.items.find((i) => i.scenario === name);
   destroyChart();
   const css = getComputedStyle(document.documentElement);
+  const tone = (n) => css.getPropertyValue(n).trim();
   Chart.defaults.color = css.getPropertyValue("--muted").trim() || "#64748b";
   Chart.defaults.borderColor = css.getPropertyValue("--line").trim() || "#e2e8f0";
   state.chart = new Chart(cv, {
     type: "line",
     data: { labels: it.current_yearly.map((_, k) => s.start_age + k + 1), datasets: [
-      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: "#64748b", backgroundColor: "#64748b", borderDash: [6, 4], pointRadius: 0, borderWidth: 2 },
-      { label: `ממוצע ${s.compared_fund}`, data: it.alternative_yearly, borderColor: "#059669", backgroundColor: "rgba(5,150,105,.08)", fill: "-1", pointRadius: 0, borderWidth: 2.5 },
+      { label: "התנאים שלך היום", data: it.current_yearly, borderColor: tone("--muted"), backgroundColor: tone("--muted"), borderDash: [6, 4], pointRadius: 0, borderWidth: 2 },
+      { label: `ממוצע ${s.compared_fund}`, data: it.alternative_yearly, borderColor: tone("--orange"), backgroundColor: "rgba(232,119,46,.12)", fill: "-1", pointRadius: 0, borderWidth: 2.5 },
     ] },
     options: {
       maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
@@ -884,7 +887,7 @@ function sourcesInner() {
       ${cov ? ` נכללו ${cov.funds_comparable} קרנות מקיפות ו-${cov.tracks_included} מסלולים, תקופה ${period(snap.latest_report_period)}. ${esc(cov.note)}` : ""}</div></div>
       ${rejected.length ? `<div class="line"><span class="ms" aria-hidden="true">filter_alt_off</span><div>${rejected.length} מסלולים לא נכללו (לא דווחו בתקופה האחרונה או חסרים בהם נתונים).</div></div>` : ""}</div>
     ${srcs}
-    <h3>הנחות החישוב</h3><div id="assumptions-table" class="table-wrap"><p class="sub">טוען…</p></div>
+    <h3>הנחות החישוב</h3><div id="assumptions-table" class="table-wrap" tabindex="0" role="region" aria-label="טבלת הנחות החישוב"><p class="sub">טוען…</p></div>
     <h3>מה לא נבדק בגרסה זו</h3>
     <ul class="mini-list"><li>כיסוי ביטוחי (נכות ושארים), והשלכות של מעבר קרן עליו.</li><li>חישוב קצבה חודשית.</li><li>תשואות, שירות ואיתנות של הקרנות.</li><li>הצעות אישיות של קרנות וזכאות לתנאים מסוימים.</li></ul>`;
 }
