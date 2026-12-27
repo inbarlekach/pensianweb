@@ -371,3 +371,13 @@ def test_mascot_tour_stops_when_it_should_and_never_takes_focus():
     assert "still()" in loop and "dialog[open]" in loop and ":hover, :focus-visible" in loop and "pausedUntil" in loop
     assert ".focus(" not in js and "aria-live" not in js and "announce(" not in js
     assert ".mascot.travel" in CSS
+
+@A11Y
+def test_mascot_walks_to_clicks_without_stealing_focus_or_acting_in_windows():
+    """הסנאי הולך אל מה שלוחצים ← לא בתנועה מופחתת ולא בחלון פתוח, לא מכסה את הכפתור, ולא נוגע במיקוד"""
+    js = (STATIC / "mascot.js").read_text(encoding="utf-8")
+    click = js[js.index('document.addEventListener("click"'):]
+    assert "still()" in click and 'closest("dialog' in click and "el.contains(e.target)" in click
+    assert "spotBeside" in js and "[r.left - w - gap, cy]" in js
+    assert ".focus(" not in js
+    assert "m-foot-l" in HTML and "@keyframes m-step" in CSS and "scale: -1 1" in CSS

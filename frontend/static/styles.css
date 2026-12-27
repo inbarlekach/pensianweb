@@ -539,11 +539,16 @@ dialog.sheet::backdrop, dialog.a11y-menu::backdrop { background: rgba(48, 36, 28
 .mascot { position: fixed; left: 6px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: 82px; height: 82px; z-index: 35; padding: 0; border: 0; border-radius: 28px; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; transform: translateX(var(--walk, 0px)); transition: transform 1.5s ease-in-out; }
 .mascot svg { display: block; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 95%; }
 .mascot.held { cursor: grabbing; transition: none; }
-.mascot.travel { transition: left 1.4s ease-in-out, top 1.4s ease-in-out, transform 1.5s ease-in-out; }
+.mascot.travel { transition: left var(--dur, 1.4s) cubic-bezier(.4, 0, .6, 1), top var(--dur, 1.4s) cubic-bezier(.4, 0, .6, 1), transform 1.5s ease-in-out; }
+.mascot.face-r svg { scale: -1 1; }   /* the tail trails behind it: it faces the way it walks */
 .mascot.held svg { transform: scale(1.08) rotate(-4deg); }
-.mascot.walk svg { animation: m-walk .5s ease-in-out 3; }
+.mascot.walk svg { animation: m-walk .44s ease-in-out infinite; }
+.m-foot { transform-box: fill-box; transform-origin: 50% 100%; }
+.mascot.walk .m-foot-l { animation: m-step .44s ease-in-out infinite; }
+.mascot.walk .m-foot-r { animation: m-step .44s ease-in-out -.22s infinite; }
 .mascot.hop svg { animation: m-hop .5s ease-out; }
 @keyframes m-walk { 25% { transform: translateY(-5%) rotate(-4deg); } 75% { transform: translateY(-5%) rotate(4deg); } }
+@keyframes m-step { 50% { transform: translateY(-34%) rotate(-8deg); } }
 @keyframes m-hop { 20% { transform: scaleY(.92); } 50% { transform: translateY(-16%); } 85% { transform: scaleY(.95); } }
 .m-tail { transform-origin: 78px 104px; animation: m-tail 3.6s ease-in-out infinite; }
 .m-eyes { transform-origin: 54px 54px; animation: m-blink 5s infinite; }
