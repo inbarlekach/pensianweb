@@ -47,6 +47,7 @@
   - מספרי ההסבר ("כמה אני משלם בשנה", "מכל 1,000 ₪") מחושבים בקוד ב-`rules.build` ומוצגים מ-`calcs`. אין לחשב סכומים ב-JS.
   - רמת המסקנה (`market.context.verdict`) נקבעת בקוד: `higher_than_all` / `higher_than_most` / `mixed` / `lower`.
   - בכל הצגה חדשה: ניסוח בעברית פשוטה, בלי מושג שלא מוסבר.
+- **מסך הפרופיל:** דרך מהיום לפרישה (איור דקורטיבי, `aria-hidden`, והעובדות בטקסט שמתחתיו), אחריה הכסף שנצבר ונכנס (ירוק), ואז דמי הניהול (אלמוג) עם כפתור הניתוח. הצבעים בטוקנים `--dawn-*`, `--hill-*`, `--coral-*`. שלבי הניתוח מוצגים רק אחרי הפעלה.
 - `app/orchestrator.py`: צינור בקוד: פרופיל ← שוק ← חישוב ← ניסוח ← אימות ← דירוג.
 - `frontend/static/`: HTML/CSS/JS ללא build. Chart.js 4.4.1 נטען מ-cdnjs. Rubik ו-Material Symbols נטענים מ-Google Fonts.
 - **עיצוב:** פרויקט Stitch `7929783850918008745`, design system בשם "Pension Intelligence Wealthtech". הטוקנים מוגדרים ב-`:root` ב-`styles.css`. מסכי ה-Stitch הם mockups עם מספרים מומצאים. **לוקחים מהם רק פריסה וסגנון, אף פעם לא ערכים.**

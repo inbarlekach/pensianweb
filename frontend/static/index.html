@@ -166,8 +166,8 @@
 
     <!-- ================= 2. פרופיל ================= -->
     <section id="screen-profile" class="screen" hidden>
-      <div class="card">
-        <div class="card-head">
+      <div class="pf-hero">
+        <div class="pf-id">
           <div class="avatar-wrap">
             <button type="button" class="avatar" id="avatar-btn" aria-label="העלאת תמונה אישית">
               <img id="avatar-img" alt="התמונה האישית שלי" hidden>
@@ -177,69 +177,81 @@
             <button type="button" class="avatar-remove" id="avatar-remove" aria-label="הסרת התמונה" hidden><span class="ms" aria-hidden="true">close</span></button>
           </div>
           <div class="grow">
-            <div class="row gap"><h1 class="h-name" id="p-name"></h1><span class="pill pill-emerald">שכיר</span></div>
-            <div class="sub" id="p-family"></div>
-          </div>
-          <div class="ret">
-            <div class="label">פרישה מתוכננת</div>
-            <div class="ret-age" id="p-ret"></div>
-            <div class="ret-in" id="p-ret-in"></div>
+            <h1 class="pf-name" id="p-name"></h1>
+            <p class="pf-family" id="p-family"></p>
           </div>
         </div>
-        <div class="tile tile-col">
-          <div class="row between"><span class="sub">שכר חודשי ברוטו</span><span class="num xl" id="p-salary"></span></div>
-          <div class="note"><span class="ms sky" aria-hidden="true">help</span><div><b>סיבת הפנייה:</b> <span id="p-reason"></span></div></div>
+        <p class="pf-reason"><b>סיבת הפנייה:</b> <span id="p-reason"></span></p>
+        <!-- Decorative: the road from today to retirement. The same facts are in the text below it. -->
+        <svg class="pf-scene" viewBox="0 0 400 130" preserveAspectRatio="xMidYMax slice" aria-hidden="true" focusable="false">
+          <circle class="pf-glow" cx="82" cy="54" r="46"/>
+          <circle class="pf-sun" cx="82" cy="54" r="27"/>
+          <path class="pf-hill-3" d="M0 76 C60 50 118 58 176 72 S300 44 400 62 V130 H0Z"/>
+          <path class="pf-hill-2" d="M0 98 C70 74 150 80 226 92 S346 76 400 86 V130 H0Z"/>
+          <path class="pf-hill-1" d="M0 116 C90 98 190 108 270 112 S370 102 400 104 V130 H0Z"/>
+          <path class="pf-road" pathLength="1" d="M346 122 C300 104 244 118 206 104 S232 84 176 84 S112 82 104 66"/>
+          <circle class="pf-start" cx="346" cy="120" r="7"/>
+        </svg>
+        <div class="pf-ground">
+          <p><span class="pf-k">היום</span> <b class="pf-v" id="p-now"></b></p>
+          <p class="pf-mid" id="p-ret-in"></p>
+          <p class="pf-end"><span class="pf-k">פרישה מתוכננת</span> <b class="pf-v" id="p-ret"></b></p>
         </div>
       </div>
 
-      <div class="card">
+      <div class="card pf-money">
         <div class="card-head">
-          <span class="icon-bubble ms" aria-hidden="true">account_balance</span>
-          <h2 class="grow">נתוני הפנסיה הקיימת</h2>
+          <h2 class="grow">הפנסיה שלי היום</h2>
           <span class="pill pill-proto" id="p-source"></span>
         </div>
         <div class="alert alert-warn" id="p-errors" hidden></div>
-        <div class="tile">
-          <div class="grow"><div class="sub">חיסכון פנסיוני שנצבר</div><div class="num xxl" id="p-balance"></div></div>
-          <span class="icon-bubble lg ms" aria-hidden="true">savings</span>
+        <div class="pf-balance">
+          <div class="grow"><div class="pf-lbl">חיסכון פנסיוני שנצבר</div><div class="num pf-big" id="p-balance"></div></div>
+          <span class="ms pf-pig" aria-hidden="true">savings</span>
         </div>
-        <div class="tile tile-white tile-col">
-          <div class="row between"><span class="sub">הפקדה חודשית משוערת</span><span class="pill pill-amber xs">הנחה</span></div>
-          <div>כ-<span class="num lg" id="p-deposit"></span> <span class="sub">לחודש</span></div>
-          <div class="sub small" id="p-deposit-note"></div>
-        </div>
-        <div class="grid2">
-          <div class="tile tile-col">
-            <div class="label"><span class="ms sm" aria-hidden="true">percent</span> <button type="button" class="term" data-term="accumulation_fee">דמי ניהול מצבירה</button></div>
-            <div><span class="num xl" id="p-acc"></span> <span class="sub">לשנה</span></div>
+        <div class="pf-flow">
+          <div class="pf-in">
+            <div class="sub">שכר חודשי ברוטו</div>
+            <div><span class="num lg" id="p-salary"></span></div>
           </div>
-          <div class="tile tile-col">
-            <div class="label"><span class="ms sm" aria-hidden="true">trending_up</span> <button type="button" class="term" data-term="deposit_fee">דמי ניהול מהפקדות</button></div>
-            <div><span class="num xl" id="p-dep"></span> <span class="sub">מכל הפקדה</span></div>
+          <span class="ms pf-arrow" aria-hidden="true">arrow_back</span>
+          <div class="pf-in">
+            <div class="sub">הפקדה חודשית משוערת <span class="pill pill-amber xs">הנחה</span></div>
+            <div>כ-<span class="num lg" id="p-deposit"></span></div>
           </div>
         </div>
+        <p class="fine" id="p-deposit-note"></p>
+      </div>
+
+      <div class="card pf-check">
+        <h2>דמי הניהול שאני משלם</h2>
+        <div class="pf-fees">
+          <div>
+            <button type="button" class="term" data-term="accumulation_fee">דמי ניהול מצבירה</button>
+            <div><span class="num pf-fee" id="p-acc"></span> <span class="pf-unit">לשנה</span></div>
+          </div>
+          <div>
+            <button type="button" class="term" data-term="deposit_fee">דמי ניהול מהפקדות</button>
+            <div><span class="num pf-fee" id="p-dep"></span> <span class="pf-unit">מכל הפקדה</span></div>
+          </div>
+        </div>
+        <p class="pf-ask"><b>זה הרבה או מעט?</b> נשווה לממוצעים שקרנות הפנסיה גבו בפועל, לפי נתוני פנסיה-נט.</p>
+        <button class="btn btn-ai btn-block" id="btn-analyze"><span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי</button>
+        <div id="steps-box" hidden>
+          <h3>שלבי התהליך</h3>
+          <ul class="steps" id="steps"></ul>
+        </div>
+        <div class="alert alert-error" id="analyze-error" role="alert" hidden></div>
+        <button class="btn btn-primary btn-block" id="btn-to-results" hidden data-goto="results">מעבר לדוח התוצאות וההמלצות <span class="ms" aria-hidden="true">arrow_back</span></button>
         <p class="fine" id="p-fund"></p>
       </div>
 
-      <div class="card">
-        <div class="card-head">
-          <span class="icon-bubble ms" aria-hidden="true">shield</span>
-          <h2 class="grow">כיסוי ביטוחי קיים</h2>
-          <span class="pill pill-sky">רקע – השלב הבא</span>
+      <div class="pf-later">
+        <span class="ms" aria-hidden="true">shield</span>
+        <div class="grow">
+          <div class="row gap"><h2>כיסוי ביטוחי קיים</h2><span class="pill pill-sky">רקע – השלב הבא</span></div>
+          <p id="p-insurance"></p>
         </div>
-        <div class="note"><span class="ms" aria-hidden="true">info</span><div id="p-insurance"></div></div>
-      </div>
-
-      <div class="card card-ai">
-        <div class="card-head">
-          <span class="icon-bubble sky ms" aria-hidden="true">psychology</span>
-          <div class="grow"><h2>מנוע הניתוח</h2><div class="sub">השוואה לשוק, חישוב בקוד, ניסוח ואימות</div></div>
-        </div>
-        <button class="btn btn-ai btn-block" id="btn-analyze"><span class="ms" aria-hidden="true">bolt</span> נתח את המצב הפנסיוני שלי</button>
-        <div class="label mt">שלבי התהליך</div>
-        <ul class="steps" id="steps"></ul>
-        <div class="alert alert-error" id="analyze-error" role="alert" hidden></div>
-        <button class="btn btn-primary btn-block" id="btn-to-results" hidden data-goto="results">מעבר לדוח התוצאות וההמלצות <span class="ms" aria-hidden="true">arrow_back</span></button>
       </div>
     </section>
 

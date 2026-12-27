@@ -28,6 +28,18 @@
   --danger: #ba1a1a;
   --danger-ink: #93000a;
   --danger-bg: #fdecec;
+  /* profile screen: morning sky, green hills, coral for fees */
+  --dawn-1: #cfeaff;
+  --dawn-2: #ffe3c2;
+  --sun: #ffb020;
+  --hill-1: #065f46;
+  --hill-2: #12906b;
+  --hill-3: #7fd3ac;
+  --road: #fff3d6;
+  --on-hill: #ffffff;
+  --coral-bg: #fff0ea;
+  --coral-ink: #a83210;
+  --coral-line: #f8bda6;
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
@@ -69,6 +81,16 @@
   --danger: #f87171;
   --danger-ink: #fecaca;
   --danger-bg: #3a1517;
+  --dawn-1: #142a4d;
+  --dawn-2: #5a3550;
+  --sun: #ffc45c;
+  --hill-1: #0b4a3a;
+  --hill-2: #13664f;
+  --hill-3: #2b7f69;
+  --road: #ffe2a8;
+  --coral-bg: #37201c;
+  --coral-ink: #ffb199;
+  --coral-line: #7d4334;
   --sh-1: 0 1px 3px 0 rgba(0, 0, 0, .35);
   --sh-2: 0 10px 15px -3px rgba(0, 0, 0, .4), 0 4px 6px -4px rgba(0, 0, 0, .3);
   --sh-ai: 0 0 0 1px #38bdf8, 0 4px 12px rgba(56, 189, 248, .15);
@@ -89,7 +111,6 @@
 :root[data-theme="dark"] .btn-ai { background: #0369a1; }
 :root[data-theme="dark"] .scale input:checked + span { color: #04231a; }
 :root[data-theme="dark"] .avatar { color: var(--sky-ink); }
-:root[data-theme="dark"] .avatar:not(:has(img:not([hidden]))) { border-color: var(--sky-line); }
 :root[data-theme="dark"] .btn:focus-visible,
 :root[data-theme="dark"] .chip:focus-visible { outline-color: #38bdf8; }
 
@@ -207,12 +228,52 @@ abbr.term { text-decoration: underline dotted; cursor: help; }
 .feature p { color: var(--ink-2); font-size: 14px; line-height: 21px; margin-top: 2px; }
 .screen > .feature + .feature { margin-top: 10px; }
 
-/* Profile */
-.h-name { font-size: 28px; line-height: 34px; }
+/* Profile: a road from today to retirement, then money in (green) and fees out (coral) */
 .h-section { font-size: 22px; line-height: 28px; margin-top: 6px; }
-.ret { text-align: start; }
-.ret-age { font-weight: 700; font-size: 18px; }
-.ret-in { color: var(--sky-ink); font-size: 13px; font-weight: 600; }
+.pf-hero { border-radius: var(--r-xl); overflow: hidden; background: linear-gradient(180deg, var(--dawn-1) 0%, var(--dawn-1) 35%, var(--dawn-2) 82%); }
+.pf-id { display: flex; align-items: center; gap: 16px; padding: 22px 20px 0; }
+.pf-hero .avatar-wrap, .pf-hero .avatar { width: 88px; height: 88px; }
+.pf-hero .avatar { border: 4px solid var(--surface); background: var(--surface); color: var(--sky-ink); }
+.pf-name { font-size: 34px; line-height: 40px; overflow-wrap: anywhere; }
+.pf-family { margin-top: 2px; color: var(--ink); }
+.pf-reason { margin: 14px 20px 0; color: var(--ink); max-width: 34em; }
+.pf-scene { display: block; width: 100%; height: auto; aspect-ratio: 400 / 130; max-height: 200px; margin-bottom: -2px; overflow: visible; }
+.pf-glow { fill: var(--sun); opacity: .28; }
+.pf-sun { fill: var(--sun); }
+.pf-hill-1 { fill: var(--hill-1); }
+.pf-hill-2 { fill: var(--hill-2); }
+.pf-hill-3 { fill: var(--hill-3); }
+.pf-road { fill: none; stroke: var(--road); stroke-width: 5; stroke-linecap: round; stroke-dasharray: 1; animation: pf-road 1.4s ease-out; }
+.pf-start { fill: var(--sun); stroke: var(--road); stroke-width: 3; }
+@keyframes pf-road { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .pf-road { animation: none; } }
+.pf-ground { position: relative; background: var(--hill-1); color: var(--on-hill); display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 6px 14px; padding: 4px 20px 18px; }
+.pf-ground p { margin: 0; }
+.pf-k { display: block; font-size: 13px; line-height: 18px; }
+.pf-v { font-size: 22px; line-height: 28px; }
+.pf-mid { font-weight: 600; line-height: 28px; }
+.pf-mid:empty { display: none; }
+
+.pf-money h2, .pf-check h2 { font-size: 21px; line-height: 28px; }
+.pf-money .card-head > .grow { flex: 1 1 auto; min-width: 0; }
+.pf-balance { display: flex; align-items: center; gap: 12px; }
+.pf-lbl { color: var(--ink-2); }
+.pf-big { width: fit-content; font-size: clamp(38px, 12vw, 54px); line-height: 1.15; letter-spacing: -.02em; color: var(--emerald); }
+.pf-pig { font-size: 56px; color: var(--emerald); }
+.pf-flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; border-top: 1px solid var(--line); padding-top: 14px; }
+.pf-in { flex: 1 1 118px; min-width: 0; }
+.pf-arrow { color: var(--emerald); }
+
+.card.pf-check { background: var(--coral-bg); border-color: var(--coral-line); }
+.pf-fees { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 14px; }
+.pf-fee { font-size: 36px; line-height: 46px; color: var(--coral-ink); }
+.pf-unit { display: block; }
+.pf-unit, .pf-ask, .pf-check .fine { color: var(--ink-2); }
+.pf-ask b { color: var(--ink); }
+
+.pf-later { display: flex; gap: 12px; padding: 4px 16px; color: var(--ink-2); }
+.pf-later h2 { font-size: 16px; }
+.pf-later p { font-size: 14px; line-height: 21px; }
 
 /* Buttons */
 .btn { font: inherit; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--r-sm); padding: 12px 18px; border: 1px solid transparent; cursor: pointer; min-height: 48px; }
@@ -452,7 +513,6 @@ dialog.sheet::backdrop { background: rgba(15, 23, 42, .45); }
 .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .avatar img:not([hidden]) ~ .avatar-ph { display: none; }
 .avatar-ph { font-size: 30px; }
-.avatar:has(img:not([hidden])) { border-style: solid; border-color: transparent; }
 .avatar-remove { position: absolute; top: -4px; inset-inline-start: -4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #ba1a1a; color: #fff; display: grid; place-items: center; cursor: pointer; padding: 0; }
 .avatar-remove .ms { font-size: 16px; }
 
@@ -609,6 +669,12 @@ dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
   --danger: #ff8a8a;
   --danger-ink: #ffb3b3;
   --danger-bg: #000000;
+  --dawn-1: #000000;
+  --dawn-2: #000000;
+  --hill-1: #000000;
+  --coral-bg: #000000;
+  --coral-ink: #ffb3b3;
+  --coral-line: #ffb3b3;
 }
 :root[data-contrast="high"][data-theme] :is(.appbar, .bottomnav, .hero, .verdict, .rhero, .kpi, .mcol, .mcol.alt, .scen-panel, .pill, .delta, .card-danger, .card-soft, .icon-bubble, .icon-bubble.danger, .next-step, .msg, .msg.user, .a11y-tile) { background: #000000; }
 :root[data-contrast="high"][data-theme] :is(.card, .kpi, .mcol, .pill, .msg, .tile, .feature, .meta-box, .plan-item, .big-example) { border: 1px solid #ffffff; }
@@ -622,6 +688,9 @@ dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
 :root[data-contrast="high"][data-theme] .bar-fill { background: #8fdcff; opacity: 1; }
 :root[data-contrast="high"][data-theme] .bar-row.me .bar-fill { background: #ffff00; }
 :root[data-contrast="high"][data-theme] .avatar-remove { background: #000000; border: 2px solid #ffffff; }
+:root[data-contrast="high"][data-theme] .pf-hero { border: 1px solid #ffffff; }
+:root[data-contrast="high"][data-theme] .pf-scene { display: none; }
+:root[data-contrast="high"][data-theme] .pf-ground { border-top: 1px solid #ffffff; margin-top: 16px; padding-top: 14px; }
 /* enlarged or spaced text must wrap, never push the page sideways (WCAG 1.4.10, 1.4.12) */
 :root[data-text] .pill, :root[data-spacing] .pill { white-space: normal; }
 :root[data-text] .row, :root[data-spacing] .row { flex-wrap: wrap; }
@@ -651,4 +720,12 @@ dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
   :root[data-text] .tilegrid, :root[data-spacing] .tilegrid { grid-template-columns: minmax(0, 1fr); }
   :root[data-text] .tilebtn, :root[data-spacing] .tilebtn { flex-wrap: wrap; overflow-wrap: anywhere; min-width: 0; }
   :root[data-text] .tilebtn > span, :root[data-spacing] .tilebtn > span { min-width: 0; }
+}
+/* the profile header and balance must fit a narrow phone with enlarged or spaced text */
+@media (max-width: 700px) {
+  :root[data-text] .pf-id, :root[data-spacing] .pf-id { flex-wrap: wrap; }
+  :root[data-text] .pf-id > .grow, :root[data-spacing] .pf-id > .grow { flex: 1 1 130px; }
+  :root[data-text] .pf-name, :root[data-spacing] .pf-name { font-size: 26px; line-height: 32px; }
+  :root[data-text] .pf-big, :root[data-spacing] .pf-big { font-size: 22px; }
+  :root[data-text] .pf-pig, :root[data-spacing] .pf-pig { display: none; }
 }
