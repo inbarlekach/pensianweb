@@ -16,7 +16,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import orchestrator, rules
+from . import orchestrator, rules, tools
 from .agents import get_agent
 from .auth import COOKIE_NAME, SESSION_SECONDS, AuthError, AuthService
 from .agents.interviewer import InterviewState, get_interviewer
@@ -172,6 +172,15 @@ def analyze(body: Optional[dict[str, Any]] = Body(default=None)):
         return JSONResponse({"status": "failed", "error": str(e), "steps": [], "findings": []}, status_code=500)
     profile = (body or {}).get("profile") or _json(DATA / "profile_ido.json")
     return orchestrator.run(profile, _json(DATA / "assumptions.json"), manifest, snapshot, agent, date.today())
+
+
+@app.post("/api/what-if")
+def what_if(body: dict[str, Any] = Body(...)):
+    try:
+        return tools.what_if(body.get("profile"), body.get("deposit_fee_pct"), body.get("accumulation_fee_pct"),
+                             _json(DATA / "assumptions.json"))
+    except tools.ToolError as e:
+        return JSONResponse({"status": "invalid_input", "error": e.message, "field": e.field}, status_code=400)
 
 
 @app.get("/health")

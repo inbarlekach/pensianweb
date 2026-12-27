@@ -50,6 +50,10 @@
 - `app/orchestrator.py`: צינור בקוד: פרופיל ← שוק ← חישוב ← ניסוח ← אימות ← דירוג.
 - `frontend/static/`: HTML/CSS/JS ללא build. Chart.js 4.4.1 נטען מ-cdnjs. Rubik ו-Material Symbols נטענים מ-Google Fonts.
 - **עיצוב:** פרויקט Stitch `7929783850918008745`, design system בשם "Pension Intelligence Wealthtech". הטוקנים מוגדרים ב-`:root` ב-`styles.css`. מסכי ה-Stitch הם mockups עם מספרים מומצאים. **לוקחים מהם רק פריסה וסגנון, אף פעם לא ערכים.**
+- `app/tools.py`: שני כלים סביב הדוח.
+  - `what_if` (‏`POST /api/what-if`): אותו פרופיל עם דמי ניהול אחרים. החישוב בשרת בלבד, דרך `compare`.
+  - `fund_message`: הודעה מוכנה לקרן, מצורפת לתוצאה רק כשיש ממצא `F-negotiate`. מצטטת רק את דמי הניהול ואת הממוצע שפורסם. האתר לא שולח ולא שומר אותה.
+- **הדפסה:** `printReport` ב-`app.js` ממלא את `#print-report`, שמוצג רק בזמן הדפסה. צריך להישאר בעמוד A4 אחד.
 - `data/`: הפרופיל, ההנחות (`assumptions.json`), ו-`market/` (snapshot ו-manifest).
 
 ## נגישות (מחייב בכל שינוי, בלי יוצא מן הכלל)

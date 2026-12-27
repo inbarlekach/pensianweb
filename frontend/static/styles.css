@@ -525,6 +525,41 @@ fieldset.subq > legend { padding: 0; }
 :root[data-theme="dark"] .legend .f::before { border-color: var(--control-line); }
 :root[data-theme="dark"] .legend .f::before { background: var(--control-line); }
 
+/* ---------------- "what if" and message windows ---------------- */
+.wi-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; align-items: end; }
+.wi-main { background: var(--emerald-bg); border: 1px solid var(--emerald-line); border-radius: var(--r-md); padding: 14px 16px; }
+.wi-main.worse { background: var(--amber-bg); border-color: var(--amber-line); }
+.wi-main p { margin: 0; color: var(--ink); }
+.wi-big { font-size: 24px; line-height: 38px; font-weight: 700; }
+.wi-big .num { font-size: 30px; color: inherit; }
+.wi-table { width: 100%; border-collapse: collapse; margin-top: 14px; }
+.wi-table caption { text-align: start; font-weight: 600; padding-bottom: 4px; }
+.wi-table th, .wi-table td { text-align: start; vertical-align: top; padding: 8px 4px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.wi-gap .num { font-size: 13px; }
+:root[data-text] .wi-big .num, :root[data-spacing] .wi-big .num { font-size: 20px; }
+.field textarea { width: 100%; font: inherit; font-size: 16px; line-height: 24px; color: var(--ink); background: var(--surface); border: 1px solid var(--control-line); border-radius: var(--r-sm); padding: 10px 12px; resize: vertical; }
+.field :is(input, textarea):focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.msg-status { color: var(--emerald-ink); font-weight: 600; min-height: 24px; }
+
+/* ---------------- printed report: one page, always dark text on white ---------------- */
+#print-report { display: none; }
+@media print {
+  @page { size: A4; margin: 16mm; }
+  :root:has(body.printing) { color-scheme: light; background: #ffffff; }   /* also when the site is in dark mode */
+  body.printing { background: #ffffff; padding: 0; }
+  body.printing > :not(#print-report) { display: none !important; }
+  body.printing #print-report { display: block; color: #111827; font-size: 11pt; line-height: 1.5; }
+  #print-report :is(h1, h2, p, th, td, li, b, span) { color: #111827; background: none; }
+  #print-report h1 { font-size: 21pt; line-height: 1.25; }
+  #print-report h2 { font-size: 13.5pt; line-height: 1.35; margin-top: 15pt; break-after: avoid; }
+  #print-report table { width: 100%; border-collapse: collapse; margin-top: 5pt; }
+  #print-report :is(th, td) { text-align: start; font-weight: 400; padding: 5pt 3pt; border-bottom: 1px solid #9ca3af; }
+  #print-report thead th, #print-report td:last-child { font-weight: 700; }
+  #print-report ol { margin: 5pt 0 0; padding-inline-start: 18pt; }
+  #print-report li { margin-bottom: 4pt; }
+  #print-report .small { font-size: 10pt; margin-top: 13pt; }
+}
+
 /* ================= accessibility menu (panel) ================= */
 dialog.a11y-menu { margin: 0; margin-inline-start: auto; inset-block: 0; height: 100%; max-height: 100%; width: min(440px, 100%); max-width: 100%; padding: 0; border: 0; background: var(--surface); color: var(--ink); box-shadow: var(--sh-2); overflow: hidden; }
 dialog.a11y-menu[open] { display: flex; flex-direction: column; }
