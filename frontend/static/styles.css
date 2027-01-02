@@ -831,3 +831,32 @@ dialog.a11y-menu::backdrop { background: rgba(15, 23, 42, .45); }
   .lane-sum { font-size: 20px; }
 }
 :root[data-contrast="high"][data-theme] .race-scene { border: 1px solid #ffffff; }
+
+/* ---------------- the fee slider (slider.js) ---------------- */
+@media (min-width: 1000px) { dialog.sheet:has(.fslider) { width: 860px; } }
+.fslider > * + * { margin-top: 12px; }
+.fslider p { margin: 0; }
+.fs-lead { color: var(--ink-2); }
+.fs-big { font-size: 24px; line-height: 40px; font-weight: 700; color: var(--ink); }
+.fs-big .num { font-size: 38px; color: var(--orange-ink); font-variant-numeric: tabular-nums; }
+.fslider.worse .fs-big .num { color: var(--danger-ink); }
+.fs-sub { color: var(--ink-2); min-height: 24px; }
+.fs-chart { direction: ltr; display: block; width: 100%; height: auto; background: var(--orange-bg); border-radius: var(--r-lg); }
+.fs-gl { stroke: var(--line-2); stroke-width: 1; }
+.fs-tx { fill: var(--ink-2); font-size: 13px; font-family: inherit; }
+.fs-alt { fill: none; stroke: var(--orange-btn); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.fs-area { fill: var(--orange); opacity: .28; stroke: none; }
+.fs-dot { fill: var(--orange-btn); stroke: var(--surface); stroke-width: 3; }
+.fs-cap { font-weight: 600; color: var(--ink); }
+.fs-range label { display: block; font-weight: 600; margin-bottom: 6px; }
+.fs-range input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; background: transparent; margin: 0; cursor: grab; }
+.fs-range input[type=range]::-webkit-slider-runnable-track { height: 12px; border-radius: 999px; background: linear-gradient(to left, var(--orange-btn) var(--fill, 0%), var(--tile-2) var(--fill, 0%)); border: 1px solid var(--control-line); }
+.fs-range input[type=range]::-moz-range-track { height: 12px; border-radius: 999px; background: var(--tile-2); border: 1px solid var(--control-line); }
+.fs-range input[type=range]::-moz-range-progress { height: 12px; border-radius: 999px; background: var(--orange-btn); }
+.fs-range input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 32px; height: 32px; margin-top: -11px; border-radius: 50%; background: var(--surface); border: 4px solid var(--orange-btn); box-shadow: var(--sh-2); }
+.fs-range input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--surface); border: 4px solid var(--orange-btn); }
+.fs-range input[type=range]:active { cursor: grabbing; }
+.fs-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--ink-2); font-size: 13.5px; line-height: 20px; }
+.fs-fees { color: var(--ink-2); margin-top: 8px !important; font-size: 14px; line-height: 20px; }
+:root[data-text] .fs-big .num, :root[data-spacing] .fs-big .num { font-size: 26px; }
+@media (max-width: 520px) { .fs-big { font-size: 20px; } .fs-big .num { font-size: 30px; } }

@@ -15,7 +15,7 @@ STATIC = Path(__file__).resolve().parents[1] / "static"
 LETTERS = "abcdefghijklmnopqrstuvwxyz0123456789_"
 
 font = instancer.instantiateVariableFont(TTFont(sys.argv[1]), {"opsz": 24, "GRAD": 0, "FILL": 0, "wght": 450})
-code = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("index.html", "app.js", "race.js", "a11y-menu.js"))
+code = "".join((STATIC / n).read_text(encoding="utf-8") for n in ("index.html", "app.js", "race.js", "slider.js", "a11y-menu.js"))
 glyphs = set(font.getGlyphOrder())
 icons = sorted(w for w in set(re.findall(r"[a-z][a-z0-9_]+", code)) if w in glyphs)   # a few extra words are harmless
 cmap = font.getBestCmap()

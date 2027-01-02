@@ -131,3 +131,49 @@ def test_no_race_without_a_clear_gap(cur, alt):
     """מרוץ ← אין פער, פער שלילי או פער זעיר: לא מוצג"""
     from app.tools import money_race
     assert money_race(cur, alt, 40) is None
+
+@TOOLS
+def test_fee_slider_positions_are_the_what_if_of_each_step():
+    """מחוון ← כל מקום הוא ה״מה אם״ של אותם דמי ניהול; המקום הראשון הוא התנאים של המשתמש והאחרון היעד"""
+    from app.tools import SLIDER_STEPS, fee_slider
+    r = fee_slider(IDO, 0.5, 0.1, ASSUMPTIONS)
+    assert r["status"] == "ok" and len(r["points"]) == SLIDER_STEPS + 1
+    first, last = r["points"][0], r["points"][-1]
+    assert (first["deposit_fee_pct"], first["accumulation_fee_pct"]) == (IDO["deposit_fee_pct"], IDO["accumulation_fee_pct"])
+    assert first["gap"] == 0 and first["gap_yearly"][-1] == 0
+    assert (last["deposit_fee_pct"], last["accumulation_fee_pct"]) == (0.5, 0.1)
+    for i in (0, 7, 13, SLIDER_STEPS):
+        pt = r["points"][i]
+        w = what_if(IDO, pt["deposit_fee_pct"], pt["accumulation_fee_pct"], ASSUMPTIONS)
+        mid = next(s for s in w["scenarios"] if s["scenario"] == "central")
+        assert pt["gap"] == mid["gap"] and pt["final"] == mid["what_if_final"] and pt["yearly"] == w["yearly"]["what_if"]
+        assert pt["gap_yearly"] == [a - b for a, b in zip(pt["yearly"], r["current_yearly"])]
+    gaps = [pt["gap"] for pt in r["points"]]
+    assert gaps == sorted(gaps) and gaps[-1] > 0     # cheaper fees never give less
+    assert r["gap_range"] == [0, last["gap_yearly"][-1]]
+
+
+@TOOLS
+@pytest.mark.parametrize("dep,acc,field", [(9, 0.1, "deposit_fee_pct"), (0.5, None, "accumulation_fee_pct"),
+                                           ("x", 0.1, "deposit_fee_pct"), (0.5, 9, "accumulation_fee_pct")])
+def test_fee_slider_rejects_bad_targets(dep, acc, field):
+    """מחוון ← יעד חסר, לא מספרי או מעל התקרה נדחה, עם שם השדה"""
+    from app.tools import fee_slider
+    with pytest.raises(ToolError) as e:
+        fee_slider(IDO, dep, acc, ASSUMPTIONS)
+    assert e.value.field == field
+
+
+@TOOLS
+def test_fee_slider_endpoint(tmp_path, monkeypatch):
+    """הנתיב ← 401 בלי התחברות, תוצאה למחובר, ו-400 לקלט שגוי"""
+    monkeypatch.setenv("PENSION_USERS_FILE", str(tmp_path / "users.json"))
+    monkeypatch.setattr(main, "auth", AuthService())
+    client = TestClient(main.app)
+    body = {"profile": IDO, "deposit_fee_pct": 0.5, "accumulation_fee_pct": 0.1}
+    assert client.post("/api/fee-slider", json=body).status_code == 401
+    client.post("/api/auth/register", json={"username": "tester", "password": "x9-long-enough"})
+    ok = client.post("/api/fee-slider", json=body)
+    assert ok.status_code == 200 and ok.json()["status"] == "ok"
+    bad = client.post("/api/fee-slider", json={**body, "profile": None})
+    assert bad.status_code == 400 and bad.json()["error"]
