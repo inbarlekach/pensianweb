@@ -1012,7 +1012,7 @@ function showAuth(message) {
 }
 
 // Everything that needs a signed-in user starts here, once per page load.
-function startApp(username, { focus = false } = {}) {
+async function startApp(username, { focus = false } = {}) {
   if (appStarted) return;
   appStarted = true;
   state.user = username;
@@ -1023,6 +1023,20 @@ function startApp(username, { focus = false } = {}) {
   go("entry", { focus });
   getJSON("/api/sources").then((s) => { state.sources = state.sources || s; }).catch(() => {});
   const saved = load();
+  // The chat is kept on the server under the user name, so a returning user does not start over.
+  // (A profile the user loaded from the demo in this tab wins for this tab.)
+  let mine = null;
+  if (saved?.source !== "demo") { try { mine = await getJSON("/api/my-chat"); } catch { /* the chat then starts as new */ } }
+  if (mine?.saved) {
+    const t = mine.turn;
+    state.chat = { state: t.state, quick: t.quick_replies || [], summary: null,
+      log: [...t.messages.map((text) => ({ who: "bot", text })), ...(t.summary ? [{ who: "summary", rows: t.summary, final: t.state.phase === "done" }] : [])] };
+    $("#chat-text").disabled = t.state.phase === "done";
+    $("#chat-text").placeholder = t.state.phase === "done" ? "לעדכון הנתונים בחרו ״עדכון נתונים״" : "כתוב/י תשובה…";
+    renderChat();
+    if (mine.profile) applyProfile(mine.profile, "chat", { silent: true }); else renderSurvey();
+    return;
+  }
   if (saved?.chat?.state) {
     state.chat = saved.chat;
     state.chat.log = state.chat.log.filter((m) => !m.typing);
