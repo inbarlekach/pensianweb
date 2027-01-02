@@ -18,10 +18,10 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import orchestrator, rules, scheduler, tools
+from . import intake, orchestrator, rules, scheduler, tools
 from .agents import get_agent
 from .auth import COOKIE_NAME, SESSION_SECONDS, AuthError, AuthService
-from .agents.interviewer import InterviewState, get_interviewer
+from .agents.interviewer import InterviewState, get_interviewer, sanitize
 from .calc.fees import monthly_deposit
 from .config import setting
 from .market import load_current_snapshot
@@ -65,6 +65,7 @@ async def require_login(request: Request, call_next):
             return JSONResponse({"detail": e.message}, status_code=e.status)
         if not user:
             return JSONResponse({"detail": "נדרשת התחברות"}, status_code=401)
+        request.state.user = user
     response = await call_next(request)
     if path.startswith("/api/"):
         response.headers["Cache-Control"] = "no-store"
@@ -151,16 +152,36 @@ def profile_preview(body: dict = Body(...)):
     return _with_derived(body.get("profile") or {})
 
 
+def _funds() -> list[str]:
+    _, snapshot = load_current_snapshot(DATA / "market")
+    return [f["parent_company"] for f in (snapshot or {}).get("funds", []) if f.get("comparable")]
+
+
 @app.post("/api/interview")
-def interview(body: dict = Body(default={})):
+def interview(request: Request, body: dict = Body(default={})):
     try:
-        state = InterviewState.model_validate(body.get("state") or {})
+        state = sanitize(InterviewState.model_validate(body.get("state") or {}))
     except ValidationError:
         state = InterviewState()
-    _, snapshot = load_current_snapshot(DATA / "market")
-    funds = [f["parent_company"] for f in (snapshot or {}).get("funds", []) if f.get("comparable")]
-    turn = get_interviewer(funds).step(state, body.get("message"))
+    turn = get_interviewer(_funds()).step(state, body.get("message"))
+    # Everything the user writes in the chat is kept under their user name (the state holds the answers).
+    auth.save_chat(request.state.user, turn.state.model_dump(mode="json"))
     return turn.model_dump(mode="json")
+
+
+@app.get("/api/my-chat")
+def my_chat(request: Request):
+    """The saved chat of the signed-in user: a returning user continues from it, or updates it."""
+    raw = auth.load_chat(request.state.user)
+    try:
+        state = InterviewState.model_validate(raw) if raw else None
+    except ValidationError:
+        state = None
+    if not state or state.phase == "start":
+        return {"saved": False}
+    turn = get_interviewer(_funds()).resume(state)
+    profile = intake.build_profile(state.answers, state.missing) if state.phase == "done" else None
+    return {"saved": True, "turn": turn.model_dump(mode="json"), "profile": profile}
 
 
 @app.get("/api/assumptions")

@@ -72,17 +72,30 @@ class FileStore:
         # someone re-register an existing username.
         return json.loads(p.read_text(encoding="utf-8"))
 
-    def add_user(self, name: str, salt: bytes, digest: bytes, created: int) -> bool:
-        users = self._load()
-        if name in users:
-            return False
-        users[name] = {"salt": salt.hex(), "hash": digest.hex(), "created": created}
+    def _write(self, users: dict) -> None:
         p = users_file()
         p.parent.mkdir(parents=True, exist_ok=True)
         tmp = p.with_suffix(".tmp")
         tmp.write_text(json.dumps(users, ensure_ascii=False, indent=2), encoding="utf-8")
         os.replace(tmp, p)
+
+    def add_user(self, name: str, salt: bytes, digest: bytes, created: int) -> bool:
+        users = self._load()
+        if name in users:
+            return False
+        users[name] = {"salt": salt.hex(), "hash": digest.hex(), "created": created}
+        self._write(users)
         return True
+
+    def save_chat(self, name: str, state: dict) -> None:
+        users = self._load()
+        if name in users:
+            users[name]["chat"] = state
+            self._write(users)
+
+    def load_chat(self, name: str) -> Optional[dict]:
+        u = self._load().get(name)
+        return u.get("chat") if u else None
 
     def get_user(self, name: str) -> Optional[tuple[bytes, bytes]]:
         u = self._load().get(name)
@@ -109,6 +122,10 @@ _SCHEMA = (
          token_hash bytea PRIMARY KEY,
          username   text NOT NULL REFERENCES app.users ON DELETE CASCADE,
          expires_at double precision NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS app.chats (
+         username   text PRIMARY KEY REFERENCES app.users ON DELETE CASCADE,
+         state      jsonb NOT NULL,
+         updated_at timestamptz NOT NULL DEFAULT now())""",
 )
 
 
@@ -160,6 +177,15 @@ class PostgresStore:
     def get_user(self, name: str) -> Optional[tuple[bytes, bytes]]:
         row = self._run("SELECT salt, hash FROM app.users WHERE username = %s", (name,), fetch=True)
         return (bytes(row[0]), bytes(row[1])) if row else None
+
+    def save_chat(self, name: str, state: dict) -> None:
+        self._run("INSERT INTO app.chats (username, state) VALUES (%s, %s::jsonb) "
+                  "ON CONFLICT (username) DO UPDATE SET state = EXCLUDED.state, updated_at = now()",
+                  (name, json.dumps(state, ensure_ascii=False)))
+
+    def load_chat(self, name: str) -> Optional[dict]:
+        row = self._run("SELECT state FROM app.chats WHERE username = %s", (name,), fetch=True)
+        return row[0] if row else None
 
     def add_session(self, token: str, name: str, expires: float) -> None:
         self._run("INSERT INTO app.sessions VALUES (%s, %s, %s)", (_digest(token), name, expires))
@@ -219,6 +245,14 @@ class AuthService:
             raise AuthError("שם המשתמש או הסיסמה שגויים.", None, 401)
         self._failures.pop(name, None)
         return name
+
+    # -- the profile chat, saved under the username ----------------------------------
+    def save_chat(self, name: str, state: dict) -> None:
+        with self._lock:
+            self._store.save_chat(name, state)
+
+    def load_chat(self, name: str) -> Optional[dict]:
+        return self._store.load_chat(name)
 
     # -- sessions ----------------------------------------------------------------
     def start_session(self, name: str) -> str:

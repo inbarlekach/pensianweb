@@ -17,6 +17,21 @@ from ..intake import BY_KEY, CONTINUE_WITHOUT, FIELDS, ParseError
 RESTART = "התחל מחדש"
 CONFIRM = "אישור ויצירת פרופיל"
 EDIT_PREFIX = "לתקן:"
+UPDATE = "עדכון נתונים"
+MAX_SAVED_CHARS = 20_000
+
+
+def sanitize(state: "InterviewState") -> "InterviewState":
+    """The state comes back from the browser before it is saved under the user name:
+    keep only known fields, and refuse anything oversized."""
+    st = state.model_copy(deep=True)
+    st.answers = {k: v for k, v in st.answers.items() if k in BY_KEY}
+    st.missing = [k for k in st.missing if k in BY_KEY]
+    if st.current not in BY_KEY:
+        st.current = None
+    if len(st.model_dump_json()) > MAX_SAVED_CHARS:
+        return InterviewState()
+    return st
 
 
 class InterviewState(BaseModel):
@@ -102,6 +117,19 @@ class ScriptedInterviewer(ProfileInterviewer):
         nxt = _next_field(st.answers, st.missing, self.funds)
         return self._ask(st, nxt, pre) if nxt else self._confirm(st, pre)
 
+    def resume(self, state: InterviewState) -> InterviewTurn:
+        """What a returning user sees: a saved, finished profile offers only an update."""
+        st = state.model_copy(deep=True)
+        hello = _addressed(st, "ברוכים השבים!")
+        if st.phase == "done":
+            return InterviewTurn(state=st, messages=[hello, "הפרופיל שלך שמור. אפשר לעדכן את הנתונים בשיחה."],
+                                 quick_replies=[UPDATE], summary=_summary(st, self.funds))
+        if st.phase == "confirm":
+            return self._confirm(st, [hello, "השיחה נעצרה לפני האישור."])
+        if st.phase == "ask" and st.current in BY_KEY:
+            return self._ask(st, st.current, [hello, "נמשיך מאיפה שעצרנו."])
+        return self.step(InterviewState(), None)
+
     def step(self, state: InterviewState, message: Optional[str]) -> InterviewTurn:
         st = state.model_copy(deep=True)
         text = (message or "").strip()
@@ -113,8 +141,10 @@ class ScriptedInterviewer(ProfileInterviewer):
             return self._ask(st, FIELDS[0].key, intro)
 
         if st.phase == "done":
-            return InterviewTurn(state=st, messages=["הפרופיל כבר נוצר. כדי להתחיל שיחה חדשה, בחר/י 'התחל מחדש'."],
-                                 quick_replies=[RESTART])
+            if text == UPDATE:
+                return self._confirm(st, ["בסדר. אפשר לתקן כל שדה, ובסוף לאשר שוב."])
+            return InterviewTurn(state=st, messages=["הפרופיל כבר נוצר. אפשר לעדכן את הנתונים."],
+                                 quick_replies=[UPDATE])
 
         if text.startswith(EDIT_PREFIX):
             label = text[len(EDIT_PREFIX):].strip()
