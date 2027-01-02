@@ -539,6 +539,7 @@ function tilesHTML(res) {
     ${full ? t("market", "compare_arrows", "איך אני מול השוק?", "הקרנות שבדקנו") : ""}
     ${res.scenarios ? t("future", "query_stats", "מה זה אומר עד הפרישה?", "שלושה תרחישים וגרף") : ""}
     ${canRace(res) ? t("race", "savings", "מרוץ הכסף", "לראות את דמי הניהול בפעולה") : ""}
+    ${full && res.scenarios ? t("slider", "trending_up", "מחוון דמי הניהול", "מזיזים ורואים את ההפרש משתנה") : ""}
     ${full ? t("whatif", "tune", "מה אם דמי הניהול ישתנו?", "מזינים אחוזים אחרים ורואים את ההפרש") : ""}
     ${full ? t("steps", "checklist_rtl", "כל הצעדים לפי סדר", "מה קודם, ומה לבחון בזהירות") : ""}
     ${full ? t("facts", "fact_check", "הנתונים מאחורי הממצאים", "חישובים, הנחות ומגבלות") : ""}

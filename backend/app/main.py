@@ -220,6 +220,15 @@ def what_if(body: dict[str, Any] = Body(...)):
         return JSONResponse({"status": "invalid_input", "error": e.message, "field": e.field}, status_code=400)
 
 
+@app.post("/api/fee-slider")
+def fee_slider(body: dict[str, Any] = Body(...)):
+    try:
+        return tools.fee_slider(body.get("profile"), body.get("deposit_fee_pct"), body.get("accumulation_fee_pct"),
+                                _json(DATA / "assumptions.json"))
+    except tools.ToolError as e:
+        return JSONResponse({"status": "invalid_input", "error": e.message, "field": e.field}, status_code=400)
+
+
 @app.get("/health")
 def health():
     return {"status": "ok"}

@@ -110,7 +110,7 @@ def test_html_has_detail_window_and_term_buttons():
 def test_every_inline_term_has_a_glossary_entry():
     """כל מונח שמסומן ב-data-term או ב-term() בקוד ← קיים במילון"""
     import re
-    js = "\n".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "race.js"))
+    js = "\n".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "race.js", "slider.js"))
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     keys = set(re.findall(r"data-term=\"(\w+)\"", html)) | set(re.findall(r"term\(\"(\w+)\"", js))
     defined = set(re.findall(r"^\s{2}(\w+): \{ title:", js, flags=re.M))
