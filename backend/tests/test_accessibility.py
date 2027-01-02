@@ -13,7 +13,7 @@ A11Y = pytest.mark.cat("15 נגישות")
 STATIC = Path(__file__).resolve().parents[2] / "frontend" / "static"
 HTML = (STATIC / "index.html").read_text(encoding="utf-8")
 MENU_JS = (STATIC / "a11y-menu.js").read_text(encoding="utf-8")
-JS = "\n".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "race.js"))
+JS = "\n".join((STATIC / n).read_text(encoding="utf-8") for n in ("app.js", "race.js", "slider.js"))
 CSS = (STATIC / "styles.css").read_text(encoding="utf-8")
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"}
 
@@ -381,3 +381,13 @@ def test_mascot_walks_to_clicks_without_stealing_focus_or_acting_in_windows():
     assert "spotBeside" in js and "[r.left - w - gap, cy]" in js
     assert ".focus(" not in js
     assert "m-foot-l" in HTML and "@keyframes m-step" in CSS and "scale: -1 1" in CSS
+
+@A11Y
+def test_fee_slider_is_a_real_labelled_range_with_a_text_alternative():
+    """המחוון ← שדה range אמיתי עם label ו-aria-valuetext, טבלה כחלופה לגרף, כפתורי דילוג, ובלי לקחת מיקוד"""
+    js = (STATIC / "slider.js").read_text(encoding="utf-8")
+    assert 'type="range"' in js and 'for="fs-range"' in js and "aria-valuetext" in js
+    assert "chart-data" in js and 'data-at="0"' in js and "reducedMotion()" in js
+    assert ".focus(" not in js and "onclick" not in js
+    assert "sweeping = false" in js            # the invitation stops the moment the user touches the slider
+    assert "SLIDER_SWEEP_MS = 2400" in js      # short enough not to need a pause control (WCAG 2.2.2)

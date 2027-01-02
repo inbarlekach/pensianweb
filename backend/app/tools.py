@@ -49,6 +49,7 @@ def what_if(profile_raw: Any, deposit_fee_pct: Any, accumulation_fee_pct: Any, a
                 salary_growth=assumptions["salary_growth_real_annual"]["value"],
                 scenario_returns={k: assumptions["scenarios"][k]["annual_real_return"] for k in SCENARIOS},
                 current=FeeTerms(p.deposit_fee_pct, p.accumulation_fee_pct), alternative=terms)
+    central = next(s for s in c.scenarios if s.scenario == "central")
     return {
         "status": "ok",
         "retirement_age": p.planned_retirement_age,
@@ -58,7 +59,41 @@ def what_if(profile_raw: Any, deposit_fee_pct: Any, accumulation_fee_pct: Any, a
                        "annual_real_return": s.annual_return, "current_final": round(s.current_final),
                        "what_if_final": round(s.alternative_final), "gap": round(s.gap_at_retirement)}
                       for s in c.scenarios],
+        # Year-end balances of the central scenario, for the fee slider: the first is at age start_age + 1.
+        "yearly": {"start_age": p.age,
+                   **{key: [round(x) for x in getattr(central, attr)]
+                      for key, attr in (("current", "current_yearly"), ("what_if", "alternative_yearly"))}},
     }
+
+
+SLIDER_STEPS = 20
+
+
+def fee_slider(profile_raw: Any, target_deposit_fee_pct: Any, target_accumulation_fee_pct: Any, assumptions: dict) -> dict:
+    """Everything the fee slider shows, calculated here: SLIDER_STEPS + 1 positions from the user's own fees
+    (position 0) to the target fees (the last one), each with its own yearly balances. The page only
+    picks a position and animates between them; it never calculates an amount."""
+    caps = {k: assumptions["legal_fee_caps_pct"][k] for k in ("deposit", "accumulation")}
+    try:
+        p = Profile.model_validate(profile_raw)
+    except ValidationError:
+        raise ToolError("נתוני הפרופיל חסרים או לא תקינים.")
+    dep_to = _fee(target_deposit_fee_pct, "deposit_fee_pct", caps["deposit"])
+    acc_to = _fee(target_accumulation_fee_pct, "accumulation_fee_pct", caps["accumulation"])
+    points, base = [], None
+    for i in range(SLIDER_STEPS + 1):
+        t = i / SLIDER_STEPS
+        dep = round(p.deposit_fee_pct + (dep_to - p.deposit_fee_pct) * t, 4)
+        acc = round(p.accumulation_fee_pct + (acc_to - p.accumulation_fee_pct) * t, 4)
+        r = what_if(profile_raw, dep, acc, assumptions)
+        mid = next(s for s in r["scenarios"] if s["scenario"] == "central")
+        base = base or {"current_final": mid["current_final"], "current_yearly": r["yearly"]["current"]}
+        points.append({"deposit_fee_pct": dep, "accumulation_fee_pct": acc, "final": mid["what_if_final"],
+                       "gap": mid["gap"], "first_year_saving": r["first_year_saving"], "yearly": r["yearly"]["what_if"],
+                       "gap_yearly": [w - c for w, c in zip(r["yearly"]["what_if"], r["yearly"]["current"])]})
+    every = [g for pt in points for g in pt["gap_yearly"]]
+    return {"status": "ok", "start_age": p.age, "retirement_age": p.planned_retirement_age, **base, "points": points,
+            "gap_range": [min(0, min(every)), max(0, max(every))]}
 
 
 def fund_message(calcs: dict, median_fund: str, report_period: int) -> dict:
